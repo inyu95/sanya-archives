@@ -51,8 +51,26 @@ body:has(#year-filter-bar:not(.hidden)) {
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
   opacity: 0;
   transition: opacity 0.4s ease;
-  /* 地球上でもタイトルが読みやすいよう薄い暗幕 */
-  background: rgba(8, 12, 16, 0.28);
+  background: #0b0b0b url("assets/intro-splash.jpg") center / cover no-repeat;
+}
+
+#startup-title::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 12, 16, 0.45) 0%,
+    rgba(8, 12, 16, 0.28) 42%,
+    rgba(8, 12, 16, 0.55) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+#startup-title > * {
+  position: relative;
+  z-index: 1;
 }
 
 #startup-title .startup-title-main {
@@ -73,7 +91,6 @@ body:has(#year-filter-bar:not(.hidden)) {
 #startup-title.visible {
   opacity: 1;
   pointer-events: auto;
-  background: rgba(12, 14, 16, 0.42);
 }
 
 #startup-title.startup-dismissed {
