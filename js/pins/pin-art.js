@@ -168,7 +168,8 @@ const circleImageCache = new Map();
 const stemImageCache = new Map();
 
 export function createPinCircleImageDataUrl(name, layers, callback) {
-  const key = name + "::" + PIN_ART_CACHE_VERSION + "::" + layersCacheKey(layers);
+  // 見た目は layers（ラベル含む）で決まるので name はキャッシュキーに含めない
+  const key = PIN_ART_CACHE_VERSION + "::" + layersCacheKey(layers);
   const cached = circleImageCache.get(key);
   if (cached) {
     callback(cached.dataUrl, cached.totalHeight);
@@ -191,7 +192,7 @@ export function createPinCircleImageDataUrl(name, layers, callback) {
 
 /** 2D モード用: 団子アイコン + 下方向の棒を 1 枚の画像にまとめる */
 export function createPinWithStemImageDataUrl(name, layers, callback) {
-  const key = name + "::" + PIN_ART_CACHE_VERSION + "::" + layersCacheKey(layers) + "::stem" + PIN_STEM_PIXEL_HEIGHT;
+  const key = PIN_ART_CACHE_VERSION + "::" + layersCacheKey(layers) + "::stem" + PIN_STEM_PIXEL_HEIGHT;
   const cached = stemImageCache.get(key);
   if (cached) {
     callback(cached.dataUrl, cached.totalHeight);

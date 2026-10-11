@@ -39,18 +39,12 @@ body:has(#year-filter-bar:not(.hidden)) {
 #startup-title {
   position: fixed;
   inset: 0;
-  transform: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   z-index: 500;
   pointer-events: none;
   color: #fff;
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
   opacity: 0;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
   background: #0b0b0b url("assets/intro-splash.jpg") center / cover no-repeat;
 }
 
@@ -60,37 +54,93 @@ body:has(#year-filter-bar:not(.hidden)) {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(8, 12, 16, 0.45) 0%,
-    rgba(8, 12, 16, 0.28) 42%,
-    rgba(8, 12, 16, 0.55) 100%
+    rgba(8, 12, 16, 0.62) 0%,
+    rgba(8, 12, 16, 0.52) 42%,
+    rgba(8, 12, 16, 0.7) 100%
   );
   pointer-events: none;
   z-index: 0;
 }
 
-#startup-title > * {
-  position: relative;
+.startup-brand {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: min(100% - 40px, 640px);
+  text-align: center;
+  /* 初期は画面中央。完了後に少し上へ */
+  transform: translate(-50%, -50%);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+#startup-title.startup-map-ready .startup-brand {
+  transform: translate(-50%, calc(-50% - 4.75rem));
+}
+
+/* タイトル／サブ／英字の間隔を均等に */
+.startup-title-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#startup-title .startup-title-sub {
+  font-size: clamp(13px, 1.45vw, 17px);
+  letter-spacing: 0.14em;
+  font-family: "Times New Roman", Georgia, serif;
+  margin: 0;
+  line-height: 1.05;
+  opacity: 0;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 #startup-title .startup-title-main {
-  font-size: clamp(28px, 5vw, 56px);
+  font-size: clamp(34px, 5.8vw, 64px);
   font-weight: 700;
   letter-spacing: 0.08em;
   font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
   margin: 0;
+  line-height: 1.05;
+  opacity: 0;
 }
 
-#startup-title .startup-title-sub {
-  font-size: clamp(12px, 1.5vw, 18px);
-  letter-spacing: 0.12em;
-  font-family: "Times New Roman", Georgia, serif;
+#startup-title .startup-title-tagline {
+  font-size: clamp(15px, 2.1vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
   margin: 0;
+  line-height: 1.05;
+  opacity: 0;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 #startup-title.visible {
   opacity: 1;
   pointer-events: auto;
+}
+
+#startup-title.visible .startup-title-sub {
+  animation: startupFadeUp 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#startup-title.visible .startup-title-main {
+  animation: startupFadeUp 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+#startup-title.visible .startup-title-tagline {
+  animation: startupFadeUp 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+#startup-title.visible .startup-loading {
+  animation: startupFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
 }
 
 #startup-title.startup-dismissed {
@@ -99,14 +149,76 @@ body:has(#year-filter-bar:not(.hidden)) {
   visibility: hidden;
 }
 
+@keyframes startupFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.startup-loading {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.78);
+  opacity: 0;
+  transition: color 0.3s ease;
+}
+
+.startup-loading.is-ready {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.startup-bg-credit {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 1;
+  margin: 0;
+  max-width: min(90vw, 420px);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.62);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  text-align: right;
+  pointer-events: none;
+  opacity: 0;
+}
+
+#startup-title.visible .startup-bg-credit {
+  animation: startupFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+
+.startup-actions {
+  position: absolute;
+  /* 「モードを選んでください」との適度な隙間 */
+  top: calc(50% + 0.85rem);
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100% - 40px, 640px);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.startup-actions[hidden] {
+  display: none !important;
+}
+
 .startup-mode-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: stretch;
   gap: 12px;
-  margin-top: 28px;
-  pointer-events: auto;
 }
 
 .startup-mode-btn {
@@ -126,8 +238,9 @@ body:has(#year-filter-bar:not(.hidden)) {
   letter-spacing: 0.06em;
   cursor: pointer;
   backdrop-filter: blur(8px);
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
   text-align: center;
+  opacity: 0;
 }
 
 .startup-mode-btn-label {
@@ -144,19 +257,18 @@ body:has(#year-filter-bar:not(.hidden)) {
   font-weight: 400;
 }
 
-.startup-mode-btn:hover {
+.startup-mode-btn:hover:not(:disabled) {
   background: rgba(74, 124, 114, 0.9);
   border-color: #4a7c72;
   transform: translateY(-1px);
 }
 
-.startup-mode-btn:hover .startup-mode-btn-desc {
+.startup-mode-btn:hover:not(:disabled) .startup-mode-btn-desc {
   color: rgba(255, 255, 255, 0.88);
 }
 
-.startup-mode-btn:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
+.startup-mode-btn:disabled {
+  cursor: not-allowed;
 }
 
 .startup-about-btn {
@@ -171,6 +283,7 @@ body:has(#year-filter-bar:not(.hidden)) {
   text-underline-offset: 3px;
   cursor: pointer;
   pointer-events: auto;
+  opacity: 0;
 }
 
 .startup-about-btn:hover {
@@ -188,6 +301,44 @@ body:has(#year-filter-bar:not(.hidden)) {
   align-items: center;
   gap: 2px;
   margin-top: 16px;
+}
+
+/* タイトル上移動のあとからボタンをふわっと表示 */
+#startup-title.startup-map-ready .startup-mode-btn,
+#startup-title.startup-map-ready .startup-about-btn {
+  animation: startupBtnReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#startup-title.startup-map-ready .startup-mode-btn:nth-child(1) {
+  animation-delay: 0.18s;
+}
+
+#startup-title.startup-map-ready .startup-mode-btn:nth-child(2) {
+  animation-delay: 0.28s;
+}
+
+#startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(1) {
+  animation-delay: 0.38s;
+}
+
+#startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(2) {
+  animation-delay: 0.46s;
+}
+
+@keyframes startupBtnReveal {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.startup-mode-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
 }
 
 .mode-switcher {

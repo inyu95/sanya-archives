@@ -57,28 +57,37 @@
     <meta http-equiv="Expires" content="0">
 
     <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css">
-    <link rel="stylesheet" href="stylesheet.css?v=28">
+    <link rel="stylesheet" href="stylesheet.css?v=46">
   </head>
 
   <body>
     <div id="cesium"></div>
     <div id="startup-title" aria-hidden="false">
-      <h1 class="startup-title-main">山谷アーカイブ</h1>
-      <p class="startup-title-sub">San'ya Archives</p>
-      <div class="startup-mode-actions">
-        <button id="mode-select-life" type="button" class="startup-mode-btn">
-          <span class="startup-mode-btn-label">生活史編</span>
-          <span class="startup-mode-btn-desc">山谷地域の生活の記録<br>（生活行為、3Dスキャン、インタビュー他）</span>
-        </button>
-        <button id="mode-select-memory" type="button" class="startup-mode-btn">
-          <span class="startup-mode-btn-label">記憶編</span>
-          <span class="startup-mode-btn-desc">山谷地域の過去と現代の風景<br>（過去写真）</span>
-        </button>
+      <div class="startup-brand">
+        <div class="startup-title-stack">
+          <p class="startup-title-sub">San'ya Archives</p>
+          <h1 class="startup-title-main">山谷アーカイブ</h1>
+          <p class="startup-title-tagline">－都市周縁の生活史－</p>
+        </div>
+        <p id="startup-loading" class="startup-loading" aria-live="polite">読み込み中…</p>
       </div>
-      <div class="startup-secondary-actions">
-        <button id="startup-about-btn" type="button" class="startup-about-btn">山谷アーカイブについて</button>
-        <button id="startup-timeline-btn" type="button" class="startup-about-btn">年表</button>
+      <div class="startup-actions" hidden>
+        <div class="startup-mode-actions">
+          <button id="mode-select-life" type="button" class="startup-mode-btn" disabled aria-disabled="true">
+            <span class="startup-mode-btn-label">生活史編</span>
+            <span class="startup-mode-btn-desc">山谷地域の生活の記録<br>（生活行為、3Dスキャン、インタビュー他）</span>
+          </button>
+          <button id="mode-select-memory" type="button" class="startup-mode-btn" disabled aria-disabled="true">
+            <span class="startup-mode-btn-label">記憶編</span>
+            <span class="startup-mode-btn-desc">山谷地域の過去と現代の風景<br>（過去写真）</span>
+          </button>
+        </div>
+        <div class="startup-secondary-actions">
+          <button id="startup-about-btn" type="button" class="startup-about-btn">山谷アーカイブについて</button>
+          <button id="startup-timeline-btn" type="button" class="startup-about-btn">年表</button>
+        </div>
       </div>
+      <p class="startup-bg-credit">背景：1960年代の泪橋交差点（提供：ほていや）</p>
     </div>
 
     <div id="mode-switcher" class="mode-switcher hidden" role="group" aria-label="モードの切替">
@@ -308,6 +317,6 @@
       window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/";
     </script>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
-    <script type="module" src="js/main.js?v=145"></script>
+    <script type="module" src="js/main.js?v=175"></script>
   </body>
 </html>

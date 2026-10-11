@@ -15,7 +15,11 @@ import { isYouTubeUrl } from "../utils/youtube.js";
 import { parseCommaList, parsePointCloudAssetIds } from "../utils/parse.js";
 import { loadPinData } from "../filters/filters.js?v=99";
 import { loadMemoryData } from "../memory/memory-data.js";
-import { refreshMemoryModeIfActive } from "../modes/mode-switcher.js";
+import {
+  refreshMemoryModeIfActive,
+  setStartupPinDataReady
+} from "../modes/mode-switcher.js";
+import { preloadPinArt } from "../pins/pins.js";
 import { parseGvizRows } from "../utils/gviz.js";
 import { state } from "../state.js";
 import { setStatus } from "../ui/status.js";
@@ -740,11 +744,15 @@ export function tryLoadSheet() {
         roles: data.roles,
         roleColors: data.roleColors,
         flyTo: false,
-        // 記憶モード中は件数表示を上書きしない（refreshMemoryModeIfActive 側に任せる）
-        statusMessage: state.appMode === "memory"
-          ? ""
-          : data.pins.length + " 件のピンを読み込みました",
+        // 起動中は件数トーストを出さず、モード解禁まで「読み込み中」を維持
+        statusMessage: state.appMode
+          ? (state.appMode === "memory" ? "" : data.pins.length + " 件のピンを読み込みました")
+          : "",
         statusType: "ok"
+      });
+      // ピン画像を先に生成してからモード選択を解禁（選択直後にふわっと出せる）
+      return preloadPinArt(data.pins).then(function () {
+        setStartupPinDataReady(true);
       });
     })
     .catch(function (err) {
@@ -755,8 +763,9 @@ export function tryLoadSheet() {
         roles: [],
         roleColors: {},
         flyTo: false,
-        statusMessage: sheetErrorMessage(err),
+        statusMessage: state.appMode ? sheetErrorMessage(err) : "",
         statusType: "error"
       });
+      setStartupPinDataReady(true);
     });
 }

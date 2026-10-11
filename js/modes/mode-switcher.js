@@ -1,10 +1,13 @@
-import { MEMORY_TOWN_BRIGHTNESS } from "../config/constants.js";
+import {
+  MEMORY_TOWN_BRIGHTNESS,
+  PLACE_THEN_PIN_DELAY_MS
+} from "../config/constants.js";
 import { dom } from "../config/dom.js";
 import { state } from "../state.js";
 import { setStatus } from "../ui/status.js";
 import { hidePinInfo, closePhotoLightboxIfOpen, resetCameraZoomState } from "../info-panel.js";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
-import { flyToSanyaDistrict } from "../pins/pins.js";
+import { flyToSanyaDistrict, renderPins } from "../pins/pins.js";
 import {
   renderMemoryPins,
   flyToMemoryPhotos,
@@ -12,8 +15,16 @@ import {
   filterMemoryPhotosByQuery
 } from "../memory/memory-pins.js";
 import { applyFilters, renderYearFilterBar } from "../filters/filters.js?v=99";
-import { applyHistoricalMapLayer, getCurrentMapYear } from "../imagery/historical-maps.js";
+import {
+  applyHistoricalMapLayer,
+  getCurrentMapYear,
+  syncMapDisplayMode
+} from "../imagery/historical-maps.js";
 import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js";
+import {
+  syncPlaceLabelsVisibility,
+  revealPlaceLabels
+} from "../map/place-labels.js";
 
 function setElementHidden(el, hidden) {
   if (!el) return;
@@ -91,9 +102,56 @@ function updateLifeChrome(visible) {
   }
 }
 
+function updateStartupSelectionUI() {
+  const ready = Boolean(state.mapReadyForSelection);
+  const buttons = [dom.modeSelectLife, dom.modeSelectMemory];
+  for (let i = 0; i < buttons.length; i++) {
+    const btn = buttons[i];
+    if (!btn) continue;
+    btn.disabled = !ready;
+    btn.setAttribute("aria-disabled", ready ? "false" : "true");
+  }
+  if (dom.startupLoading) {
+    dom.startupLoading.textContent = ready ? "モードを選んでください" : "読み込み中…";
+    dom.startupLoading.classList.toggle("is-ready", ready);
+  }
+  if (dom.startupActions) {
+    dom.startupActions.hidden = !ready;
+  }
+  if (dom.startupTitle) {
+    dom.startupTitle.classList.toggle("startup-map-ready", ready);
+  }
+}
+
+function tryUnlockStartupSelection() {
+  const next = Boolean(state.startupMapTilesReady && state.startupPinDataReady);
+  if (state.mapReadyForSelection === next) {
+    updateStartupSelectionUI();
+    return;
+  }
+  state.mapReadyForSelection = next;
+  updateStartupSelectionUI();
+  if (next && !state.appMode) {
+    setStatus("モードを選択してください", "ok");
+  }
+}
+
+/** 地図タイル（または平面地図フォールバック）の準備完了 */
+export function setStartupMapTilesReady(ready) {
+  state.startupMapTilesReady = Boolean(ready);
+  tryUnlockStartupSelection();
+}
+
+/** ピン／記憶データの準備完了（画像プリロード後） */
+export function setStartupPinDataReady(ready) {
+  state.startupPinDataReady = Boolean(ready);
+  tryUnlockStartupSelection();
+}
+
 function enterLifeMode(opts) {
   const options = opts || {};
   const shouldFly = options.flyTo !== false;
+  const introSequence = !state.placeLabelsIntroDone;
 
   if (!shouldFly) {
     preserveCameraOnModeSwitch();
@@ -105,12 +163,30 @@ function enterLifeMode(opts) {
   updateLifeChrome(true);
   setMemoryPinsVisible(false);
   syncMemoryTownAppearance();
+  // タイル描画済みなら地球を隠し、黒宇宙画面を避ける
+  syncMapDisplayMode();
   renderYearFilterBar({ syncMap: shouldFly });
-  applyFilters();
 
   if (shouldFly) {
-    // ピン描画は非同期のため、まず山谷地区へ確実にフォーカスする
-    flyToSanyaDistrict();
+    // 起動時は山谷アップを即表示（ズームイン演出なし）
+    flyToSanyaDistrict({
+      duration: options.instant ? 0 : undefined
+    });
+  }
+
+  if (introSequence) {
+    // 地名ラベル → 少し間を置いてピン、の順で出す
+    applyFilters({ deferPins: true });
+    revealPlaceLabels().then(function () {
+      window.setTimeout(function () {
+        if (state.appMode !== "life") return;
+        state.placeLabelsIntroDone = true;
+        renderPins(state.filteredPins);
+      }, PLACE_THEN_PIN_DELAY_MS);
+    });
+  } else {
+    syncPlaceLabelsVisibility();
+    applyFilters();
   }
 
   setStatus(
@@ -137,6 +213,7 @@ function enterMemoryMode(opts) {
   applyHistoricalMapLayer(getCurrentMapYear());
 
   syncMemoryTownAppearance();
+  syncMapDisplayMode();
 
   if (state.viewer) {
     state.viewer.entities.removeAll();
@@ -160,8 +237,9 @@ function enterMemoryMode(opts) {
   });
 
   if (shouldFly) {
-    // 写真ピン描画前でも山谷へフォーカス（描画完了後にピン俯瞰へ更新）
-    flyToSanyaDistrict();
+    flyToSanyaDistrict({
+      duration: options.instant ? 0 : undefined
+    });
   }
 
   const count = state.filteredMemoryPhotos.length;
@@ -188,12 +266,16 @@ export function setAppMode(mode, opts) {
   setElementHidden(dom.modeSwitcher, false);
   setElementHidden(dom.mapGeometrySwitcher, false);
   syncToolbarMetaActionsVisibility();
+  // 生活史の初回演出中は revealPlaceLabels が担当（ここで alpha=1 に戻さない）
+  if (state.appMode === "memory" || state.placeLabelsIntroDone) {
+    syncPlaceLabelsVisibility();
+  }
   hideStartupOverlay();
 }
 
 function hideStartupOverlay() {
   if (!dom.startupTitle) return;
-  dom.startupTitle.classList.remove("visible");
+  dom.startupTitle.classList.remove("visible", "startup-map-ready");
   dom.startupTitle.classList.add("startup-dismissed");
   dom.startupTitle.setAttribute("aria-hidden", "true");
 }
@@ -208,19 +290,26 @@ function showStartupOverlay() {
 export function setupModeSwitcher() {
   showStartupOverlay();
   document.body.dataset.appMode = "";
+  state.startupMapTilesReady = false;
+  state.startupPinDataReady = false;
+  state.mapReadyForSelection = false;
+  updateStartupSelectionUI();
   setElementHidden(dom.modeSwitcher, true);
   setElementHidden(dom.mapGeometrySwitcher, true);
   updateLifeChrome(false);
   syncToolbarMetaActionsVisibility();
+  syncPlaceLabelsVisibility();
 
   if (dom.modeSelectLife) {
     dom.modeSelectLife.addEventListener("click", function () {
-      setAppMode("life");
+      if (!state.mapReadyForSelection) return;
+      setAppMode("life", { instant: true });
     });
   }
   if (dom.modeSelectMemory) {
     dom.modeSelectMemory.addEventListener("click", function () {
-      setAppMode("memory");
+      if (!state.mapReadyForSelection) return;
+      setAppMode("memory", { instant: true });
     });
   }
   if (dom.modeSwitchLife) {
@@ -244,8 +333,9 @@ export function refreshMemoryModeIfActive() {
   setAppMode("memory", { flyTo: false });
 }
 
-/** シート読込完了後、選択済みモードがあれば表示を再同期し山谷へフォーカス */
+/** シート読込完了後、選択済みモードがあれば表示を再同期（視点は維持／即時合わせ） */
 export function syncModeAfterDataLoad() {
   if (!state.appMode) return;
-  setAppMode(state.appMode, { flyTo: true });
+  // 起動時に山谷先読み済みのため、2.5s 再飛行はしない
+  setAppMode(state.appMode, { flyTo: true, instant: true });
 }

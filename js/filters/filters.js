@@ -492,13 +492,16 @@ function syncFilteredView() {
   return filtered;
 }
 
-export function applyFilters() {
+export function applyFilters(opts) {
   if (state.appMode === "memory") return;
 
+  const options = opts || {};
   const filtered = syncFilteredView();
   renderArchiveList(filtered);
 
   if (state.appMode !== "life") return;
+  // 初回は地名ラベル先行のためピン描画を後回しにできる
+  if (options.deferPins) return;
   renderPins(filtered);
 }
 

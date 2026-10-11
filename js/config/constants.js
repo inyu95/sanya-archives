@@ -1,7 +1,13 @@
 /** デプロイ時に increment して ES モジュールのブラウザキャッシュを無効化 */
-export const APP_MODULE_VERSION = "144";
+export const APP_MODULE_VERSION = "175";
 
 export const PIN_CIRCLE_SIZE = 48;
+/** ピン出現フェード（透明度のみ・長いほどふわっと） */
+export const PIN_REVEAL_MS = 900;
+/** 初回：地名ラベル表示後にピンを出すまでの待ち（ms） */
+export const PLACE_THEN_PIN_DELAY_MS = 450;
+/** 地名ラベルのフェードイン */
+export const PLACE_LABEL_REVEAL_MS = 500;
 /** ピン画像の描画倍率（表示サイズは PIN_CIRCLE_SIZE のまま） */
 export const PIN_RENDER_SCALE = 16;
 /**
@@ -9,7 +15,8 @@ export const PIN_RENDER_SCALE = 16;
  * pin-art の outerR = size/2 - 1 に合わせ、円が重ならず外縁で接する距離。
  */
 export const PIN_DANGO_SPACING = PIN_CIRCLE_SIZE - 2;
-export const INITIAL_PIN_VIEW_RANGE = 3500;
+/** 初期カメラの注視点からの距離（m）。小さいほど寄る */
+export const INITIAL_PIN_VIEW_RANGE = 1400;
 export const HISTORICAL_MAP_PADDING_DEGREES = 0.012;
 /** ピン未取得時の山谷エリア周辺（西・南・東・北） */
 export const HISTORICAL_MAP_FALLBACK_BOUNDS = {
@@ -46,7 +53,7 @@ export const MEMORY_DEFAULT_HEIGHT = 120;
 export const MEMORY_DEFAULT_HEADING = 0;
 export const MEMORY_DEFAULT_PITCH = -40;
 export const MEMORY_THUMB_SIZE = 72;
-export const INITIAL_MEMORY_VIEW_RANGE = 3500;
+export const INITIAL_MEMORY_VIEW_RANGE = 1400;
 /** 記憶モード時のまち（3Dタイル）の明度。写真を目立たせるため 1 未満にする */
 export const MEMORY_TOWN_BRIGHTNESS = 0.62;
 export const SHEET_FETCH_TIMEOUT_MS = 30000;

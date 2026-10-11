@@ -13,6 +13,11 @@ export function isFlatMapHeightMode() {
 const SAMPLE_HEIGHT_TIMEOUT_MS = 2500;
 /** 山谷エリアの仮の地表高（楕円体上・m）。タイル未準備時の即時配置用 */
 const SANYA_APPROX_GROUND_HEIGHT_METERS = 30;
+/**
+ * 精密サンプリングが仮高さからこれ以上持ち上げる結果は棄却する。
+ * Photorealistic メッシュは木・ひさし・隣接壁に当たりやすく、表示直後の浮きの主因になる。
+ */
+const MAX_RAISE_FROM_APPROX_METERS = 6;
 
 function sampleTerrainHeight(lon, lat) {
   return new Promise(function (resolve) {
@@ -64,14 +69,16 @@ function approximateGroundHeights(pinDataList) {
 }
 
 /**
- * 3Dメッシュのサンプリング結果を採用し、建物表面（屋根含む）に載せる。
- * （以前は屋上ヒットを路面へ押し下げていたが、建物に埋もれる原因になっていた）
+ * 3Dメッシュのサンプリング結果を採用する。
+ * ただし仮高さから大きく持ち上げる値は木・ひさし等の誤ヒットとみなし抑える。
  */
 function refineSampledHeights(pinDataList, sampledHeights) {
   return sampleTerrainHeights(pinDataList).then(function (terrainHeights) {
     return sampledHeights.map(function (height, index) {
       const terrainHeight = terrainHeights[index] || 0;
       const terrainFallback = terrainHeight || SANYA_APPROX_GROUND_HEIGHT_METERS;
+      const approx = SANYA_APPROX_GROUND_HEIGHT_METERS;
+      const maxRaised = approx + MAX_RAISE_FROM_APPROX_METERS;
 
       if (height == null || isNaN(height)) {
         return terrainFallback;
@@ -79,16 +86,22 @@ function refineSampledHeights(pinDataList, sampledHeights) {
 
       // メッシュが地形より明らかに下＝欠測扱いで地形基準
       if (height < terrainHeight - 2) {
-        return terrainFallback;
+        return Math.min(terrainFallback, maxRaised);
       }
 
       // 異常に高いサンプルをクランプ
+      let result = height;
       const aboveTerrain = height - terrainHeight;
       if (aboveTerrain > PIN_MAX_HEIGHT_ABOVE_TERRAIN_METERS) {
-        return terrainHeight + PIN_MAX_HEIGHT_ABOVE_TERRAIN_METERS;
+        result = terrainHeight + PIN_MAX_HEIGHT_ABOVE_TERRAIN_METERS;
       }
 
-      return height;
+      // 表示直後にポールが浮くのを防ぐ（仮配置より大幅な上昇のみ棄却。沈み込み補正は許可）
+      if (result > maxRaised) {
+        result = maxRaised;
+      }
+
+      return result;
     });
   });
 }
@@ -119,7 +132,8 @@ function sampleGroundHeights(pinDataList) {
     return terrainFallback();
   }
 
-  const samplePromise = state.viewer.scene.sampleHeightMostDetailed(cartographics, undefined, 2.0)
+  // width を広げると隣接の木・ひさしを拾いやすいので狭くする
+  const samplePromise = state.viewer.scene.sampleHeightMostDetailed(cartographics, undefined, 0.5)
     .then(function () {
       return Promise.all(cartographics.map(function (carto, index) {
         if (carto.height != null && !isNaN(carto.height)) {
@@ -156,11 +170,34 @@ function sampleGroundHeights(pinDataList) {
 }
 
 function pinCacheKey(pin) {
-  return pin.lon + "," + pin.lat + ":" + (isFlatMapHeightMode() ? "flat-v4" : "3d-v6-mesh");
+  return pin.lon + "," + pin.lat + ":" + (isFlatMapHeightMode() ? "flat-v4" : "3d-v7-mesh");
 }
 
 export function invalidatePinHeightCache() {
   state.pinHeightCache.clear();
+}
+
+/** キャッシュまたは仮高さ。サンプリング待ちなしで即返す */
+export function getQuickHeights(pinDataList, forceFlat) {
+  const flat = forceFlat != null ? forceFlat : isFlatMapHeightMode();
+  if (flat) {
+    return pinDataList.map(function () { return 0; });
+  }
+  return pinDataList.map(function (pin) {
+    const cached = state.pinHeightCache.get(pinCacheKey(pin));
+    if (cached != null && !isNaN(cached)) return cached;
+    return SANYA_APPROX_GROUND_HEIGHT_METERS;
+  });
+}
+
+/** 未キャッシュのピンがあり、精密サンプリングが必要か */
+export function needsHeightSampling(pinDataList, forceFlat) {
+  const flat = forceFlat != null ? forceFlat : isFlatMapHeightMode();
+  if (flat) return false;
+  for (let i = 0; i < pinDataList.length; i++) {
+    if (!state.pinHeightCache.has(pinCacheKey(pinDataList[i]))) return true;
+  }
+  return false;
 }
 
 export function resolveHeights(pinDataList, forceFlat) {

@@ -7,6 +7,10 @@ export const state = {
   /** 過去写真シートの読込が完了したか（成功・失敗いずれでも true） */
   memoryDataLoaded: false,
   memoryDataSource: null,
+  /** 町名・通り名・商店街名ラベル用 */
+  placeLabelDataSource: null,
+  /** 初回の地名→ピン演出を済ませたか */
+  placeLabelsIntroDone: false,
   google3dTileset: null,
   fallbackBuildings: null,
   pointCloudViewer: null,
@@ -39,8 +43,14 @@ export const state = {
   usesGoogle3DTiles: true,
   /** 現代地図の立体 / 2D（"3d" | "2d"）。デフォルトは 3D。歴史地図中は切替不可 */
   mapGeometryMode: "3d",
-  /** Google 3D Tiles が視点上に1枚でも描画されたか（地球を隠してよいか） */
+  /** Google 3D Tiles が視点上に十分描画されたか（地球を隠してよいか） */
   google3dTilesPainted: false,
+  /** 起動: 地図タイル（または平面地図）の準備完了 */
+  startupMapTilesReady: false,
+  /** 起動: ピン／記憶データの準備完了 */
+  startupPinDataReady: false,
+  /** 起動画面でモード選択を許可するか（地図＋ピン双方の準備完了後） */
+  mapReadyForSelection: false,
   defaultImageryLayer: null,
   basePaleLayer: null,
   mapGeometryReady: false,

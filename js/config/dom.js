@@ -1,5 +1,9 @@
 export const dom = {
   startupTitle: document.getElementById("startup-title"),
+  startupLoading: document.getElementById("startup-loading"),
+  startupActions: document.querySelector("#startup-title .startup-actions"),
+  startupModeActions: document.querySelector("#startup-title .startup-mode-actions"),
+  startupSecondaryActions: document.querySelector("#startup-title .startup-secondary-actions"),
   startupAboutBtn: document.getElementById("startup-about-btn"),
   modeSelectLife: document.getElementById("mode-select-life"),
   modeSelectMemory: document.getElementById("mode-select-memory"),

@@ -18,29 +18,34 @@ import { setupTimeline } from "./ui/timeline.js";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
 import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js";
 import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=135";
-import { refreshPinsForMapMode } from "./pins/pins.js";
+import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js";
 import { invalidatePinHeightCache } from "./pins/pin-heights.js";
 import {
   setupModeSwitcher,
   syncModeAfterDataLoad,
-  syncMemoryTownAppearance
+  syncMemoryTownAppearance,
+  setStartupMapTilesReady
 } from "./modes/mode-switcher.js";
 import { handleMemoryEntityClick, isMemoryEntity, renderMemoryPins } from "./memory/memory-pins.js";
 import { setupCameraCapture } from "./memory/camera-capture.js";
+import { setupPlaceLabels } from "./map/place-labels.js";
 
 const GOOGLE_3D_TILES_TIMEOUT_MS = 45000;
 /** 山谷視点でタイル実体が出るまで地球を残す上限 */
-const GOOGLE_3D_DISTRICT_PAINT_TIMEOUT_MS = 15000;
+const GOOGLE_3D_DISTRICT_PAINT_TIMEOUT_MS = 12000;
 /** 視点に中身のあるタイルが載っているとみなす最低枚数 */
 const GOOGLE_3D_MIN_CONTENT_TILES = 3;
 /** 地区付近とみなすカメラ高度（これ未満で描画判定する） */
 const GOOGLE_3D_DISTRICT_MAX_HEIGHT_M = 12000;
+/** タイル描画監視のポーリング間隔 */
+const GOOGLE_3D_PAINT_POLL_MS = 250;
 
 let google3dMonitorGeneration = 0;
 let google3dRemoveListeners = null;
 
 function configureGlobeForGoogle3DTiles(viewer) {
-  viewer.scene.globe.show = false;
+  // 標準地図（地球影像）は残し、3D タイルの隙間で宇宙／単色にならないようにする
+  viewer.scene.globe.show = true;
   viewer.scene.globe.depthTestAgainstTerrain = false;
 }
 
@@ -132,9 +137,10 @@ function getGoogleEarthLightOptions() {
     onlyUsingWithGoogleGeocoder: true,
     maximumScreenSpaceError: sse,
     skipLevelOfDetail: true,
-    immediatelyLoadDesiredLevelOfDetail: false,
+    // 起動時から山谷視点なので、必要な LOD を優先して先に埋める
+    immediatelyLoadDesiredLevelOfDetail: true,
     loadSiblings: false,
-    preloadWhenHidden: false,
+    preloadWhenHidden: true,
     preferLeaves: false,
     dynamicScreenSpaceError: true,
     dynamicScreenSpaceErrorFactor: 24,
@@ -203,11 +209,13 @@ function markGoogle3DTilesPainted() {
   syncMemoryTownAppearance();
   refreshPinsAfterMapGeometryReady();
   state.viewer.scene.requestRender();
+  setStartupMapTilesReady(true);
 }
 
 /**
- * 起動時の地球俯瞰ではタイルが出ても地球は残す。
- * 山谷へ飛んだあとに実体が見えたら地球を隠し、出なければ平面地図へ切替。
+ * 山谷視点でタイル実体が見えたら描画完了扱いにする。
+ * 起動中（モード未選択）でも監視し、ピン準備と揃えてモード選択を解禁する。
+ * 出なければ平面地図へ切替。
  */
 function startGoogle3DPaintMonitor(tileset) {
   stopGoogle3DPaintMonitor();
@@ -231,7 +239,7 @@ function startGoogle3DPaintMonitor(tileset) {
 
   function tryFallbackIfStalled() {
     if (!isActive() || state.google3dTilesPainted || fallbackStarted) return;
-    if (!state.appMode || state.historicalMapActive || state.mapGeometryMode === "2d") return;
+    if (state.historicalMapActive || state.mapGeometryMode === "2d") return;
     if (!isCameraNearDistrictView(state.viewer)) {
       districtSince = null;
       return;
@@ -253,7 +261,10 @@ function startGoogle3DPaintMonitor(tileset) {
     setStatus("Google 3D が重いため平面地図に切り替えます...");
     loadFallbackGlobe()
       .then(function () {
-        setStatus("平面地図で表示しています", "ok");
+        setStatus(
+          state.appMode ? "平面地図で表示しています" : "平面地図の準備ができました。モードを選んでください",
+          "ok"
+        );
       })
       .catch(function (err) {
         console.warn("平面地図への切り替えに失敗:", err);
@@ -269,7 +280,7 @@ function startGoogle3DPaintMonitor(tileset) {
   const pollId = window.setInterval(function () {
     tryMarkPainted();
     tryFallbackIfStalled();
-  }, 1000);
+  }, GOOGLE_3D_PAINT_POLL_MS);
 
   google3dRemoveListeners = function () {
     removeVisible();
@@ -350,6 +361,7 @@ function loadFallbackGlobe() {
   syncMemoryTownAppearance();
   refreshPinsAfterMapGeometryReady();
   state.viewer.scene.requestRender();
+  setStartupMapTilesReady(true);
   return Promise.resolve();
 }
 
@@ -359,12 +371,8 @@ function loadMapGeometry() {
   }
   return loadGoogleEarth3D()
     .then(function () {
-      if (!state.appMode) {
-        setStatus(
-          state.usesGoogle3DTiles
-            ? "軽量 Google Earth 3D を読み込みました。モードを選択してください。"
-            : "地図を読み込みました。モードを選択してください。"
-        );
+      if (!state.appMode && !state.mapReadyForSelection) {
+        setStatus("読み込み中...");
       }
     })
     .catch(function (err) {
@@ -390,6 +398,10 @@ function setupClickHandler() {
     }
 
     const entity = picked.id;
+    // 地名ラベルはクリック対象外
+    if (entity.properties.placeLabel && entity.properties.placeLabel.getValue()) {
+      return;
+    }
 
     if (state.appMode === "memory" || isMemoryEntity(entity)) {
       handleMemoryEntityClick(entity);
@@ -452,16 +464,21 @@ function init() {
     }
   });
 
-  // 3D Tiles 描画までは Cesium 標準地図を表示（空白画面を防ぐ）
-  // 起動カメラは地球俯瞰のまま（山谷への飛行はモード選択後）
+  // 3D Tiles 描画前後とも Cesium 標準地図（影像）を表示し、宇宙／単色背景を避ける
   state.viewer.scene.globe.show = true;
   state.viewer.scene.globe.depthTestAgainstTerrain = false;
   // Google Photorealistic 3D では衝突検知が建物メッシュでカメラを押し戻し、
   // 水平寄りのチルトがドラッグ終了後に浅い俯瞰へ戻ることがあるためオフにする
   state.viewer.scene.screenSpaceCameraController.enableCollisionDetection = false;
+
+  // スプラッシュ裏で山谷へカメラを置き、3D タイルを先行読み込みする
+  // （地球俯瞰のままだとモード選択後にタイル取得が始まって地図が遅く見える）
+  flyToSanyaDistrict({ duration: 0 });
+
   mountCustomToolbarButtons();
   syncToolbarMetaActionsVisibility();
   setupModeSwitcher();
+  setupPlaceLabels();
   setupMapGeometrySwitcher();
   setupCameraCapture();
   setupClickHandler();
