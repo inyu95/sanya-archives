@@ -1,4 +1,4 @@
-import { PLACE_LABEL_REVEAL_MS } from "../config/constants.js";
+import { PLACE_LABEL_REVEAL_MS, SANYA_GROUND_HEIGHT_METERS } from "../config/constants.js";
 import { state } from "../state.js";
 
 const PLACE_LABEL_SOURCE_NAME = "sanya-place-labels";
@@ -94,7 +94,7 @@ function buildPlaceLabelEntities(dataSource) {
       id: "place-label:" + place.name,
       name: place.name,
       // 楕円体上の正確な lon/lat。eyeOffset は視差で地図とズレるため使わない
-      position: Cesium.Cartesian3.fromDegrees(place.lon, place.lat, 42),
+      position: Cesium.Cartesian3.fromDegrees(place.lon, place.lat, SANYA_GROUND_HEIGHT_METERS),
       label: {
         text: place.name,
         font: style.font,

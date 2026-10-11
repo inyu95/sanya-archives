@@ -1,7 +1,7 @@
 /** デプロイ時に increment して ES モジュールのブラウザキャッシュを無効化 */
-export const APP_MODULE_VERSION = "175";
+export const APP_MODULE_VERSION = "180";
 
-export const PIN_CIRCLE_SIZE = 48;
+export const PIN_CIRCLE_SIZE = 40;
 /** ピン出現フェード（透明度のみ・長いほどふわっと） */
 export const PIN_REVEAL_MS = 900;
 /** 初回：地名ラベル表示後にピンを出すまでの待ち（ms） */
@@ -33,7 +33,16 @@ export const HISTORICAL_MAP_GLOBE_BASE_COLOR = "#e0d8cc";
 /** スキャン地図の明るさ補正 */
 export const HISTORICAL_MAP_BRIGHTNESS = 1.3;
 export const HISTORICAL_MAP_GAMMA = 0.9;
-export const PIN_POLE_HEIGHT_METERS = 36;
+/**
+ * ポール長さ（m）。カメラが近いほど短くしないと屋根上に浮いて見える。
+ * INITIAL_PIN_VIEW_RANGE≈1400 向け。
+ */
+export const PIN_POLE_HEIGHT_METERS = 32;
+/**
+ * 山谷付近の路面の楕円体高（m）。地名ラベルと同じ基準。
+ * Google Photorealistic 上ではメッシュサンプリングせずこの固定値を使う。
+ */
+export const SANYA_GROUND_HEIGHT_METERS = 42;
 /** 地形から見て異常なサンプル高さの上限（m）。これ以上はクランプ */
 export const PIN_MAX_HEIGHT_ABOVE_TERRAIN_METERS = 120;
 /** Cesium 2D モード専用の茎（画面上のピクセル） */

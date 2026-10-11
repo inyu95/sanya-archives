@@ -134,20 +134,8 @@ function updatePolePinHeights(pinDataList, heights) {
     const lon = entity.properties.lon && entity.properties.lon.getValue(now);
     const lat = entity.properties.lat && entity.properties.lat.getValue(now);
     if (lon == null || lat == null) continue;
-    let groundH = heightByKey.get(lon + "," + lat);
+    const groundH = heightByKey.get(lon + "," + lat);
     if (groundH == null || isNaN(groundH)) continue;
-
-    // 初回配置より大きく持ち上げない（メッシュ誤ヒットによる表示後の浮きを防ぐ）
-    const positionsProp = entity.polyline.positions;
-    const currentPositions = positionsProp && positionsProp.getValue
-      ? positionsProp.getValue(now)
-      : null;
-    if (currentPositions && currentPositions.length > 0) {
-      const currentGround = Cesium.Cartographic.fromCartesian(currentPositions[0]).height;
-      if (Number.isFinite(currentGround) && groundH > currentGround + 6) {
-        groundH = currentGround;
-      }
-    }
 
     const groundPos = Cesium.Cartesian3.fromDegrees(lon, lat, groundH);
     const topPos = Cesium.Cartesian3.fromDegrees(lon, lat, groundH + PIN_POLE_HEIGHT_METERS);
