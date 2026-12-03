@@ -2,7 +2,7 @@ import { state } from "../state.js";
 import {
   PIN_MAX_HEIGHT_ABOVE_TERRAIN_METERS,
   SANYA_GROUND_HEIGHT_METERS
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 
 /** 2D/歴史地図/平面モードでは 3D タイルの屋根高ではなく地形（楕円体）基準にする */
 export function isFlatMapHeightMode() {

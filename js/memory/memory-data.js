@@ -8,7 +8,7 @@ import {
   MEMORY_DEFAULT_HEADING,
   MEMORY_DEFAULT_PITCH,
   getAppBasePath
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 import { state } from "../state.js";
 import { parseGvizRows } from "../utils/gviz.js";
 

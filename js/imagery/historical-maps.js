@@ -1,15 +1,15 @@
 import { state } from "../state.js";
-import { refreshPinsForMapMode } from "../pins/pins.js";
+import { refreshPinsForMapMode } from "../pins/pins.js?v=2";
 import { invalidatePinHeightCache } from "../pins/pin-heights.js";
-import { dom } from "../config/dom.js";
-import { renderMemoryPins } from "../memory/memory-pins.js";
+import { dom } from "../config/dom.js?v=2";
+import { renderMemoryPins } from "../memory/memory-pins.js?v=2";
 import {
   HISTORICAL_MAP_BRIGHTNESS,
   HISTORICAL_MAP_FALLBACK_BOUNDS,
   HISTORICAL_MAP_GAMMA,
   HISTORICAL_MAP_MAX_CAMERA_DISTANCE,
   HISTORICAL_MAP_MAX_ZOOM_LEVEL
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 
 const GSI_TILE_BASE = "https://cyberjapandata.gsi.go.jp/xyz/";
 

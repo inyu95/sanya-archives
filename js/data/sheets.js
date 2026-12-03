@@ -10,16 +10,16 @@ import {
   GITHUB_REPOSITORY,
   GITHUB_BRANCH,
   getAppBasePath
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 import { isYouTubeUrl } from "../utils/youtube.js";
 import { parseCommaList, parsePointCloudAssetIds } from "../utils/parse.js";
-import { loadPinData } from "../filters/filters.js?v=99";
+import { loadPinData } from "../filters/filters.js?v=100";
 import { loadMemoryData } from "../memory/memory-data.js";
 import {
   refreshMemoryModeIfActive,
   setStartupPinDataReady
-} from "../modes/mode-switcher.js";
-import { preloadPinArt } from "../pins/pins.js";
+} from "../modes/mode-switcher.js?v=2";
+import { preloadPinArt } from "../pins/pins.js?v=2";
 import { parseGvizRows } from "../utils/gviz.js";
 import { state } from "../state.js";
 import { setStatus } from "../ui/status.js";

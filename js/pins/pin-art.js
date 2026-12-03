@@ -4,7 +4,7 @@ import {
   PIN_STEM_PIXEL_HEIGHT,
   PIN_STEM_COLOR,
   PIN_STEM_ALPHA
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 
 const DEFAULT_PIN_BORDER_COLOR = "#ffffff";
 const PIN_WHITE_BORDER_WIDTH = 2;

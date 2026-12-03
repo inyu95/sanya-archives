@@ -1,5 +1,5 @@
-import { dom } from "../config/dom.js";
-import { TIMELINE_HTML_URL } from "../config/constants.js";
+import { dom } from "../config/dom.js?v=2";
+import { TIMELINE_HTML_URL } from "../config/constants.js?v=2";
 
 /** 年表（Web版）の HTML を一度だけ読み込んで差し込むためのキャッシュ */
 let contentPromise = null;

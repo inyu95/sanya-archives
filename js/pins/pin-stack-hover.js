@@ -1,5 +1,5 @@
 import { state } from "../state.js";
-import { getPinDepthTestDistance, pinMeshClearanceEyeOffset } from "./pins.js";
+import { getPinDepthTestDistance, pinMeshClearanceEyeOffset } from "./pins.js?v=2";
 import { isHighlightedPin } from "./pin-highlight.js";
 
 /** 役割が複数あるピン（まとめ表示）にマウスを置いたときの一覧 */

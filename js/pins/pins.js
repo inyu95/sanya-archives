@@ -8,9 +8,9 @@ import {
   INITIAL_PIN_VIEW_RANGE,
   HISTORICAL_MAP_FALLBACK_BOUNDS,
   ASSETS_ICONS_BASE
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 import { state } from "../state.js";
-import { createPinCircleImageDataUrl, createPinWithStemImageDataUrl } from "./pin-art.js";
+import { createPinCircleImageDataUrl, createPinWithStemImageDataUrl } from "./pin-art.js?v=2";
 import {
   resolveHeights,
   getQuickHeights,

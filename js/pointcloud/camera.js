@@ -4,7 +4,7 @@ import {
   POINT_CLOUD_ZOOM_DRAG_FACTOR,
   POINT_CLOUD_PAN_DRAG_FACTOR,
   POINT_CLOUD_ROTATE_DRAG_FACTOR
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 import { state } from "../state.js";
 
 function getPointCloudScratch() {

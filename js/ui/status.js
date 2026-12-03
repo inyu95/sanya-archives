@@ -1,4 +1,4 @@
-import { dom } from "../config/dom.js";
+import { dom } from "../config/dom.js?v=2";
 
 export function setStatus(message, type) {
   if (!dom.status) return;

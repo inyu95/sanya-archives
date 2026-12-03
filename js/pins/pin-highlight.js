@@ -1,6 +1,6 @@
-import { PIN_CIRCLE_SIZE } from "../config/constants.js";
+import { PIN_CIRCLE_SIZE } from "../config/constants.js?v=2";
 import { state } from "../state.js";
-import { getPinDepthTestDistance } from "./pins.js";
+import { getPinDepthTestDistance } from "./pins.js?v=2";
 
 /** 選択中ピンの拡大率（光とあわせて控えめに目立たせる） */
 const SELECTED_PIN_SCALE = 1.08;

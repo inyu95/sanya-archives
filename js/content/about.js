@@ -1,4 +1,4 @@
-import { ARCHIVE_CONTACT_EMAIL } from "../config/constants.js";
+import { ARCHIVE_CONTACT_EMAIL } from "../config/constants.js?v=2";
 import { SITE_DESCRIPTION } from "./site-meta.js";
 
 export const ABOUT_SECTIONS = [

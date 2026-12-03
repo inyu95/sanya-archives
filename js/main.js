@@ -1,37 +1,37 @@
 import {
   CESIUM_ION_TOKEN,
   HISTORICAL_MAP_FALLBACK_BOUNDS
-} from "./config/constants.js";
+} from "./config/constants.js?v=2";
 import { state } from "./state.js";
 import { setStatus } from "./ui/status.js";
-import { tryLoadSheet } from "./data/sheets.js";
+import { tryLoadSheet } from "./data/sheets.js?v=2";
 import {
   setupSearchBox,
   setupFilterPanel,
   setupYearFilterBar
-} from "./filters/filters.js?v=99";
-import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js";
-import { setupHomeButton } from "./ui/home.js";
-import { setupArchiveList } from "./ui/archive-list.js";
+} from "./filters/filters.js?v=100";
+import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=2";
+import { setupHomeButton } from "./ui/home.js?v=2";
+import { setupArchiveList } from "./ui/archive-list.js?v=2";
 import { setupAboutSheet } from "./ui/about.js?v=2";
-import { setupTimeline } from "./ui/timeline.js";
+import { setupTimeline } from "./ui/timeline.js?v=2";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
-import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js";
-import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=135";
-import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js";
+import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=2";
+import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=136";
+import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=2";
 import { invalidatePinHeightCache } from "./pins/pin-heights.js";
 import {
   setupModeSwitcher,
   syncModeAfterDataLoad,
   syncMemoryTownAppearance,
   setStartupMapTilesReady
-} from "./modes/mode-switcher.js";
+} from "./modes/mode-switcher.js?v=2";
 import {
   handleMemoryEntityClick,
   isMemoryEntity,
   renderMemoryPins,
   setHoveredMemoryEntity
-} from "./memory/memory-pins.js";
+} from "./memory/memory-pins.js?v=2";
 import { setupCameraCapture } from "./memory/camera-capture.js";
 import {
   hidePinStackPopover,

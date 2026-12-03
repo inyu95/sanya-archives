@@ -1,4 +1,4 @@
-import { dom } from "../config/dom.js";
+import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
 
 export function mountCustomToolbarButtons() {

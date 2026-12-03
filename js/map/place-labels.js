@@ -1,4 +1,4 @@
-import { PLACE_LABEL_REVEAL_MS, SANYA_GROUND_HEIGHT_METERS } from "../config/constants.js";
+import { PLACE_LABEL_REVEAL_MS, SANYA_GROUND_HEIGHT_METERS } from "../config/constants.js?v=2";
 import { state } from "../state.js";
 
 const PLACE_LABEL_SOURCE_NAME = "sanya-place-labels";

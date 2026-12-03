@@ -2,8 +2,8 @@ import {
   LOCAL_TILESET_VIEW_LON,
   LOCAL_TILESET_VIEW_LAT,
   LOCAL_TILESET_VIEW_HEIGHT
-} from "../config/constants.js";
-import { dom } from "../config/dom.js";
+} from "../config/constants.js?v=2";
+import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
 import { setStatus, hideStatus } from "../ui/status.js";
 import {

@@ -1,26 +1,26 @@
 import {
   MEMORY_TOWN_BRIGHTNESS,
   PLACE_THEN_PIN_DELAY_MS
-} from "../config/constants.js";
-import { dom } from "../config/dom.js";
+} from "../config/constants.js?v=2";
+import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
 import { setStatus } from "../ui/status.js";
-import { hidePinInfo, closePhotoLightboxIfOpen, resetCameraZoomState } from "../info-panel.js";
+import { hidePinInfo, closePhotoLightboxIfOpen, resetCameraZoomState } from "../info-panel.js?v=2";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
-import { flyToSanyaDistrict, renderPins } from "../pins/pins.js";
+import { flyToSanyaDistrict, renderPins } from "../pins/pins.js?v=2";
 import {
   renderMemoryPins,
   flyToMemoryPhotos,
   setMemoryPinsVisible,
   filterMemoryPhotosByQuery
-} from "../memory/memory-pins.js";
-import { applyFilters, renderYearFilterBar } from "../filters/filters.js?v=99";
+} from "../memory/memory-pins.js?v=2";
+import { applyFilters, renderYearFilterBar } from "../filters/filters.js?v=100";
 import {
   applyHistoricalMapLayer,
   getCurrentMapYear,
   syncMapDisplayMode
-} from "../imagery/historical-maps.js";
-import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js";
+} from "../imagery/historical-maps.js?v=136";
+import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=2";
 import {
   syncPlaceLabelsVisibility,
   revealPlaceLabels

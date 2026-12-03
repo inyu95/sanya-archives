@@ -7,19 +7,19 @@ import {
   PIN_STEM_ALPHA,
   PIN_STEM_PIXEL_HEIGHT,
   PIN_RENDER_SCALE
-} from "../config/constants.js";
+} from "../config/constants.js?v=2";
 import { state } from "../state.js";
 import {
   openMemoryPhotoLightbox,
   closePhotoLightboxIfOpen
-} from "../info-panel.js";
+} from "../info-panel.js?v=2";
 import { resolveHeights } from "../pins/pin-heights.js";
 import {
   flyToSanyaDistrict,
   getPinDepthTestDistance,
   pinMeshClearanceEyeOffset
-} from "../pins/pins.js";
-import { dom } from "../config/dom.js";
+} from "../pins/pins.js?v=2";
+import { dom } from "../config/dom.js?v=2";
 
 const MEMORY_WHITE_BORDER_WIDTH = 3;
 const MEMORY_BORDER_COLOR = "rgba(255,255,255,0.95)";

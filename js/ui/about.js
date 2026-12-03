@@ -1,6 +1,6 @@
-import { dom } from "../config/dom.js";
+import { dom } from "../config/dom.js?v=2";
 import { ABOUT_SECTIONS } from "../content/about.js?v=2";
-import { ARCHIVE_CREATOR_NAME, ARCHIVE_CREATOR_URL } from "../config/constants.js";
+import { ARCHIVE_CREATOR_NAME, ARCHIVE_CREATOR_URL } from "../config/constants.js?v=2";
 
 function renderAboutContent() {
   if (!dom.aboutSheetBody) return;

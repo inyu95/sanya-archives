@@ -1,8 +1,8 @@
-import { dom } from "../config/dom.js";
+import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
-import { hidePinInfo } from "../info-panel.js";
-import { flyToPins } from "../pins/pins.js";
-import { flyToMemoryPhotos } from "../memory/memory-pins.js";
+import { hidePinInfo } from "../info-panel.js?v=2";
+import { flyToPins } from "../pins/pins.js?v=2";
+import { flyToMemoryPhotos } from "../memory/memory-pins.js?v=2";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
 
 function goToHomeView() {

@@ -1,6 +1,6 @@
-import { dom } from "./config/dom.js";
+import { dom } from "./config/dom.js?v=2";
 import { state } from "./state.js";
-import { flyToPin } from "./pins/pins.js";
+import { flyToPin } from "./pins/pins.js?v=2";
 import { setPinHighlight, clearPinHighlight } from "./pins/pin-highlight.js";
 import { clearPointCloud, clearPointCloudPreview, loadPointCloudPreview } from "./pointcloud/viewer.js";
 import { renderSpotLinks, renderSpotYouTubePreviews } from "./ui/spot-links.js";
