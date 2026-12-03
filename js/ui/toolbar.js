@@ -6,10 +6,9 @@ export function mountCustomToolbarButtons() {
   const toolbar = state.viewer.container.querySelector(".cesium-viewer-toolbar");
   if (!toolbar) return;
 
+  // モード切替・3D/2D は画面上部中央のフローティング（.top-center）に残す
   const customButtons = [
     dom.toolbarNavActions,
-    dom.modeSwitcher,
-    dom.mapGeometrySwitcher,
     dom.cameraCaptureBtn,
     dom.toolbarMetaActions
   ].filter(Boolean);

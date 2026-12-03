@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>山谷アーカイブ UIパターン検討プロトタイプ（Apple HIG準拠）</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      --font-serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", Georgia, serif;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 9999px;
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+
+      /* Light Glass Tokens (Pattern A & B) */
+      --glass-bg: rgba(255, 255, 255, 0.76);
+      --glass-bg-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --glass-stroke: rgba(0, 0, 0, 0.08);
+      --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+      --text-primary: #1d1d1f;
+      --text-secondary: #515154;
+      --text-tertiary: #86868b;
+      --accent: #1d1d1f;
+      --accent-soft: rgba(0, 0, 0, 0.06);
+      --divider: rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      background: #111;
+    }
+
+    /* ========== Prototype Pattern Switcher (Dev Bar) ========== */
+    .proto-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: rgba(20, 20, 22, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f5f5f7;
+      font-size: 12px;
+    }
+
+    .proto-bar-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .proto-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      color: #d2d2d7;
+    }
+
+    .proto-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px;
+      border-radius: var(--radius-pill);
+    }
+
+    .proto-tab {
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.2s var(--ease-apple);
+    }
+
+    .proto-tab:hover {
+      color: #fff;
+    }
+
+    .proto-tab.active {
+      background: #fff;
+      color: #1d1d1f;
+      font-weight: 600;
+    }
+
+    .proto-note {
+      color: #a1a1a6;
+      font-size: 11px;
+    }
+
+    /* ========== Simulated 3D Map Canvas ========== */
+    .stage {
+      position: fixed;
+      top: 44px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow: hidden;
+      background: #232528;
+    }
+
+    .map-canvas {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 60% 45%, rgba(255, 255, 255, 0.06), transparent 55%),
+        linear-gradient(180deg, rgba(16, 20, 26, 0.25) 0%, rgba(16, 20, 26, 0.42) 100%),
+        url("assets/photos/泪橋/1960年代の泪橋交差点（提供：ほていや）.jpg") center / cover no-repeat;
+      filter: saturate(0.85) contrast(1.02);
+      transition: filter 0.4s var(--ease-apple), transform 0.6s var(--ease-apple);
+    }
+
+    .stage[data-mode="memory"] .map-canvas {
+      filter: saturate(0.45) brightness(0.75) contrast(1.08);
+    }
+
+    /* Map grid lines overlay to evoke 3D map space */
+    .map-canvas::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 64px 64px;
+      pointer-events: none;
+    }
+
+    /* ========== Interactive Map Pins ========== */
+    .map-pins {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      border: 0;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-apple);
+    }
+
+    .pin:hover {
+      transform: translate(-50%, -104%) scale(1.06);
+      z-index: 10;
+    }
+
+    .pin-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #1d1d1f;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      color: #1d1d1f;
+      transition: all 0.25s var(--ease-apple);
+    }
+
+    .pin.selected .pin-dot {
+      background: #1d1d1f;
+      color: #fff;
+      border-color: #fff;
+      transform: scale(1.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .pin-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(20, 20, 22, 0.78);
+      backdrop-filter: blur(8px);
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .pin-stem {
+      width: 2px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ========== Shared HIG Components ========== */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.22s var(--ease-apple);
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .pill-btn {
+      height: 36px;
+      padding: 0 14px;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      border-radius: var(--radius-pill);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .chip {
+      border: 1px solid var(--divider);
+      background: rgba(255, 255, 255, 0.55);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chip:hover {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-primary);
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .search-box input {
+      border: 0;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    /* ========== UI Layer Wrapper ========== */
+    .ui-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .ui-layer > * {
+      pointer-events: auto;
+    }
+
+    /* ==========================================================
+       PATTERN A: Apple Maps / Floating Glass Inspector
+       ========================================================== */
+    .stage[data-pattern="A"] .pat-a-top-center {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage[data-pattern="A"] .pat-a-left {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 300px;
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage[data-pattern="A"] .pat-a-right-tools {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+    }
+
+    .stage[data-pattern="A"] .pat-a-inspector {
+      position: absolute;
+      top: 68px;
+      right: 16px;
+      bottom: 88px;
+      width: 360px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.35s var(--ease-apple), opacity 0.28s ease;
+    }
+
+    .stage[data-pattern="A"] .pat-a-inspector.closed {
+      transform: translateX(24px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .stage[data-pattern="A"] .pat-a-timeline {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: min(640px, calc(100% - 32px));
+      border-radius: var(--radius-pill);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* ==========================================================
+       PATTERN B: macOS Editorial Sidebar + Clean Map Canvas
+       ========================================================== */
+    .stage[data-pattern="B"] .pat-b-sidebar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      bottom: 14px;
+      width: 332px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .stage[data-pattern="B"] .pat-b-sidebar-header {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stage[data-pattern="B"] .pat-b-brand {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .stage[data-pattern="B"] .pat-b-brand h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      letter-spacing: 0.06em;
+    }
+
+    .stage[data-pattern="B"] .pat-b-brand span {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.08em;
+    }
+
+    .stage[data-pattern="B"] .pat-b-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pat-b-item {
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: inherit;
+      transition: background 0.16s ease;
+    }
+
+    .pat-b-item:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .pat-b-item.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .pat-b-item.active .pat-b-item-sub {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .pat-b-item-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .pat-b-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 2px;
+    }
+
+    .pat-b-item-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .stage[data-pattern="B"] .pat-b-top-right {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage[data-pattern="B"] .pat-b-detail {
+      position: absolute;
+      top: 66px;
+      right: 14px;
+      bottom: 84px;
+      width: 360px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.35s var(--ease-apple), opacity 0.25s ease;
+    }
+
+    .stage[data-pattern="B"] .pat-b-detail.closed {
+      transform: translateX(24px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .stage[data-pattern="B"] .pat-b-timeline {
+      position: absolute;
+      left: 362px;
+      right: 14px;
+      bottom: 14px;
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* ==========================================================
+       PATTERN C: Dark Vibrancy / Cinematic Immersive Archive
+       ========================================================== */
+    .stage[data-pattern="C"] {
+      --glass-bg: rgba(24, 24, 27, 0.72);
+      --glass-bg-strong: rgba(24, 24, 27, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1a6;
+      --text-tertiary: #6e6e73;
+      --accent: #f5f5f7;
+      --accent-soft: rgba(255, 255, 255, 0.1);
+      --divider: rgba(255, 255, 255, 0.1);
+    }
+
+    .stage[data-pattern="C"] .segmented button.active,
+    .stage[data-pattern="C"] .chip.active {
+      color: #111;
+    }
+
+    .stage[data-pattern="C"] .chip {
+      background: rgba(255, 255, 255, 0.06);
+      color: #d2d2d7;
+    }
+
+    .stage[data-pattern="C"] .search-box {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .stage[data-pattern="C"] .pat-c-topbar {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, calc(100% - 32px));
+      border-radius: var(--radius-pill);
+      padding: 6px 8px 6px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stage[data-pattern="C"] .pat-c-brand {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .stage[data-pattern="C"] .pat-c-card {
+      position: absolute;
+      left: 20px;
+      bottom: 84px;
+      width: min(400px, calc(100% - 40px));
+      max-height: calc(100% - 170px);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.35s var(--ease-apple), opacity 0.25s ease;
+    }
+
+    .stage[data-pattern="C"] .pat-c-card.closed {
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .stage[data-pattern="C"] .pat-c-bottom {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: min(760px, calc(100% - 32px));
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* ========== Detail Card Interior ========== */
+    .detail-header {
+      padding: 16px 16px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .detail-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .detail-subtitle {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .detail-body {
+      padding: 14px 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .detail-photo {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .detail-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+    }
+
+    .detail-meta-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .detail-meta-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      letter-spacing: 0.04em;
+    }
+
+    .detail-meta-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* ========== Timeline Slider ========== */
+    .timeline-range {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .timeline-year {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 54px;
+      text-align: right;
+    }
+
+    /* ========== Filter Accordion ========== */
+    .filter-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      letter-spacing: 0.04em;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Pattern Concept Badge */
+    .concept-pill {
+      position: absolute;
+      left: 16px;
+      bottom: 84px;
+      z-index: 15;
+      max-width: 300px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(20, 20, 22, 0.72);
+      backdrop-filter: blur(14px);
+      color: #f5f5f7;
+      font-size: 11px;
+      line-height: 1.55;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+
+    .stage[data-pattern="B"] .concept-pill,
+    .stage[data-pattern="C"] .concept-pill {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Prototype Switcher -->
+  <header class="proto-bar">
+    <div class="proto-bar-title">
+      <span>山谷アーカイブ UI検討テスト</span>
+      <span class="proto-badge">Apple HIG ベース</span>
+    </div>
+    <nav class="proto-tabs" role="tablist" aria-label="UIパターン切替">
+      <button class="proto-tab active" data-target="A" type="button">Pattern A: フローティング・グラス</button>
+      <button class="proto-tab" data-target="B" type="button">Pattern B: 統合サイドバー</button>
+      <button class="proto-tab" data-target="C" type="button">Pattern C: ダーク没入型</button>
+    </nav>
+    <div class="proto-note">ピンをクリックして詳細パネルを確認できます</div>
+  </header>
+
+  <main id="stage" class="stage" data-pattern="A" data-mode="life">
+    <div class="map-canvas" aria-hidden="true"></div>
+
+    <!-- Interactive Sample Pins -->
+    <div class="map-pins" id="map-pins"></div>
+
+    <!-- ================= PATTERN A ================= -->
+    <section class="ui-layer" data-for="A">
+      <!-- Top Center: Mode Segmented Control -->
+      <div class="pat-a-top-center">
+        <div class="glass segmented" role="group" aria-label="モード切替">
+          <button type="button" class="mode-btn active" data-mode="life">生活史編</button>
+          <button type="button" class="mode-btn" data-mode="memory">記憶編</button>
+        </div>
+        <div class="glass segmented" role="group" aria-label="地図次元切替">
+          <button type="button" class="dim-btn active" data-dim="3d">3D</button>
+          <button type="button" class="dim-btn" data-dim="2d">2D</button>
+        </div>
+      </div>
+
+      <!-- Top Left: Floating Search + Progressive Filter -->
+      <aside class="glass pat-a-left">
+        <div class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" class="js-search" placeholder="場所・生活行為で検索">
+        </div>
+        <div class="filter-section">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="filter-label">生活行為フィルター</span>
+            <button type="button" class="pill-btn js-toggle-filter" style="height:24px; padding:0 8px; font-size:11px;">絞り込み ▾</button>
+          </div>
+          <div class="filter-row js-filter-chips">
+            <button type="button" class="chip active" data-role="all">すべて</button>
+            <button type="button" class="chip" data-role="食べる">食べる</button>
+            <button type="button" class="chip" data-role="寝る">寝る</button>
+            <button type="button" class="chip" data-role="集う">集う</button>
+            <button type="button" class="chip" data-role="移動する">移動する</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Top Right: Consolidated Utility Pill -->
+      <div class="glass pat-a-right-tools">
+        <button type="button" class="pill-btn" title="年表">年表</button>
+        <button type="button" class="pill-btn" title="山谷アーカイブについて">概要</button>
+        <button type="button" class="icon-btn" title="アーカイブ一覧" aria-label="一覧">☰</button>
+        <button type="button" class="icon-btn" title="初期ビューに戻る" aria-label="ホーム">⌂</button>
+      </div>
+
+      <!-- Right Floating Inspector -->
+      <aside class="glass pat-a-inspector js-detail-panel">
+        <div class="detail-header">
+          <div>
+            <h2 class="detail-title js-d-title"></h2>
+            <p class="detail-subtitle js-d-sub"></p>
+          </div>
+          <button type="button" class="icon-btn js-close-detail" aria-label="閉じる">✕</button>
+        </div>
+        <div class="detail-body">
+          <img class="detail-photo js-d-img" alt="">
+          <p class="detail-text js-d-text"></p>
+          <div class="detail-meta-grid">
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">カテゴリ</span>
+              <span class="detail-meta-val js-d-cat"></span>
+            </div>
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">生活行為</span>
+              <span class="detail-meta-val js-d-role"></span>
+            </div>
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">開業 / 閉業</span>
+              <span class="detail-meta-val js-d-year"></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Bottom Center: Floating Timeline -->
+      <div class="glass pat-a-timeline">
+        <button type="button" class="chip active js-year-all">全年代</button>
+        <input type="range" class="timeline-range js-year-slider" min="1950" max="2026" value="2026">
+        <span class="timeline-year js-year-label">全年代</span>
+      </div>
+
+      <div class="concept-pill">
+        <strong>Pattern A（Apple Maps 型）</strong><br>
+        地図を主役（Deference）にし、操作系を「上中央＝モード」「左上＝検索」「右上＝ユーティリティ」「下＝年代」の4つのガラス塊に整理。
+      </div>
+    </section>
+
+    <!-- ================= PATTERN B ================= -->
+    <section class="ui-layer hidden" data-for="B">
+      <!-- Left Unified Sidebar -->
+      <aside class="glass pat-b-sidebar">
+        <div class="pat-b-sidebar-header">
+          <div class="pat-b-brand">
+            <h1>山谷アーカイブ</h1>
+            <span>San'ya Archives</span>
+          </div>
+          <div class="segmented" style="background:rgba(0,0,0,0.06); width:100%;" role="group">
+            <button type="button" class="mode-btn active" data-mode="life" style="flex:1;">生活史編</button>
+            <button type="button" class="mode-btn" data-mode="memory" style="flex:1;">記憶編</button>
+          </div>
+          <div class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" class="js-search" placeholder="キーワード検索">
+          </div>
+          <div class="filter-row js-filter-chips">
+            <button type="button" class="chip active" data-role="all">すべて</button>
+            <button type="button" class="chip" data-role="食べる">食べる</button>
+            <button type="button" class="chip" data-role="寝る">寝る</button>
+            <button type="button" class="chip" data-role="集う">集う</button>
+            <button type="button" class="chip" data-role="移動する">移動する</button>
+          </div>
+        </div>
+        <div class="pat-b-list" id="pat-b-list"></div>
+      </aside>
+
+      <!-- Top Right Minimal Controls -->
+      <div class="pat-b-top-right">
+        <div class="glass segmented">
+          <button type="button" class="dim-btn active" data-dim="3d">3D</button>
+          <button type="button" class="dim-btn" data-dim="2d">2D</button>
+        </div>
+        <div class="glass" style="display:flex; padding:3px; border-radius:999px;">
+          <button type="button" class="pill-btn">年表</button>
+          <button type="button" class="pill-btn">概要</button>
+          <button type="button" class="icon-btn" aria-label="ホーム">⌂</button>
+        </div>
+      </div>
+
+      <!-- Right Detail Card -->
+      <aside class="glass pat-b-detail js-detail-panel">
+        <div class="detail-header">
+          <div>
+            <h2 class="detail-title js-d-title"></h2>
+            <p class="detail-subtitle js-d-sub"></p>
+          </div>
+          <button type="button" class="icon-btn js-close-detail" aria-label="閉じる">✕</button>
+        </div>
+        <div class="detail-body">
+          <img class="detail-photo js-d-img" alt="">
+          <p class="detail-text js-d-text"></p>
+          <div class="detail-meta-grid">
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">カテゴリ</span>
+              <span class="detail-meta-val js-d-cat"></span>
+            </div>
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">生活行為</span>
+              <span class="detail-meta-val js-d-role"></span>
+            </div>
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">開業 / 閉業</span>
+              <span class="detail-meta-val js-d-year"></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Bottom Timeline -->
+      <div class="glass pat-b-timeline">
+        <button type="button" class="chip active js-year-all">全年代</button>
+        <input type="range" class="timeline-range js-year-slider" min="1950" max="2026" value="2026">
+        <span class="timeline-year js-year-label">全年代</span>
+      </div>
+    </section>
+
+    <!-- ================= PATTERN C ================= -->
+    <section class="ui-layer hidden" data-for="C">
+      <!-- Single Unified Top Floating Bar -->
+      <div class="glass pat-c-topbar">
+        <div class="pat-c-brand">山谷アーカイブ</div>
+        <div class="segmented" style="background:rgba(255,255,255,0.08);">
+          <button type="button" class="mode-btn active" data-mode="life">生活史編</button>
+          <button type="button" class="mode-btn" data-mode="memory">記憶編</button>
+        </div>
+        <div class="search-box" style="width:200px;">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" class="js-search" placeholder="検索…">
+        </div>
+        <div style="display:flex; align-items:center; gap:2px;">
+          <button type="button" class="pill-btn dim-btn active" data-dim="3d">3D</button>
+          <button type="button" class="pill-btn">年表</button>
+          <button type="button" class="pill-btn">概要</button>
+          <button type="button" class="icon-btn" aria-label="ホーム">⌂</button>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Floating Card -->
+      <aside class="glass pat-c-card js-detail-panel">
+        <div class="detail-header">
+          <div>
+            <h2 class="detail-title js-d-title"></h2>
+            <p class="detail-subtitle js-d-sub"></p>
+          </div>
+          <button type="button" class="icon-btn js-close-detail" aria-label="閉じる">✕</button>
+        </div>
+        <div class="detail-body">
+          <img class="detail-photo js-d-img" alt="">
+          <p class="detail-text js-d-text"></p>
+          <div class="detail-meta-grid">
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">カテゴリ</span>
+              <span class="detail-meta-val js-d-cat"></span>
+            </div>
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">生活行為</span>
+              <span class="detail-meta-val js-d-role"></span>
+            </div>
+            <div class="detail-meta-cell">
+              <span class="detail-meta-label">開業 / 閉業</span>
+              <span class="detail-meta-val js-d-year"></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Bottom Unified Dock: Filter + Timeline -->
+      <div class="glass pat-c-bottom">
+        <div class="filter-row js-filter-chips" style="flex-wrap:nowrap;">
+          <button type="button" class="chip active" data-role="all">全</button>
+          <button type="button" class="chip" data-role="食べる">食</button>
+          <button type="button" class="chip" data-role="寝る">寝</button>
+          <button type="button" class="chip" data-role="集う">集</button>
+        </div>
+        <input type="range" class="timeline-range js-year-slider" min="1950" max="2026" value="2026">
+        <span class="timeline-year js-year-label">全年代</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SPOTS = [
+      {
+        id: "namidabashi",
+        name: "泪橋交差点",
+        sub: "1960年代の山谷の玄関口",
+        x: 52,
+        y: 48,
+        icon: "🌉",
+        category: "ランドマーク",
+        role: "集う",
+        year: "1960年代〜現在",
+        openYear: 1950,
+        img: "assets/photos/泪橋/1960年代の泪橋交差点（提供：ほていや）.jpg",
+        text: "明治通りと吉野通りが交差する山谷地域の象徴的な交差点。かつて思川に架かっていた橋の名に由来し、地域の記憶の中心として多くの写真や記録に残されている。"
+      },
+      {
+        id: "asahi",
+        name: "あさひ食堂",
+        sub: "地域に親しまれた大衆食堂",
+        x: 42,
+        y: 60,
+        icon: "🍚",
+        category: "飲食店",
+        role: "食べる",
+        year: "昭和期〜2014年",
+        openYear: 1965,
+        img: "assets/photos/あさひ食堂/20140618134838010.jpg",
+        text: "山谷の暮らしを支えてきた大衆食堂のひとつ。早朝から労働者や近隣住民が訪れ、日常の食と会話が交差する場となっていた。"
+      },
+      {
+        id: "hoteiya",
+        name: "ほていや",
+        sub: "簡易宿泊所の変遷を伝える宿",
+        x: 63,
+        y: 38,
+        icon: "🛏",
+        category: "簡易宿泊所",
+        role: "寝る",
+        year: "1950年代〜現在",
+        openYear: 1952,
+        img: "assets/photos/ほていや/空襲で焼失した簡易旅館を裏の３メートル道路側に再建した時の『ほていや』(提供：ほていや).jpg",
+        text: "戦後の再建から現在に至るまで山谷の宿泊文化を伝えてきた簡易宿泊所。貴重な古写真資料の提供元でもあり、地域の歴史を今に伝えている。"
+      },
+      {
+        id: "toden22",
+        name: "都電22番線（南千住車庫）",
+        sub: "かつて街を走った路面電車",
+        x: 68,
+        y: 62,
+        icon: "🚋",
+        category: "交通",
+        role: "移動する",
+        year: "〜1971年廃止",
+        openYear: 1955,
+        img: "assets/photos/都電22番線/南千住電車営業所前から車庫方向へ曲がる都電22番線.jpg",
+        text: "南千住と新橋を結んでいた都電22番線。泪橋付近を通り、当時の住民や労働者の重要な足として機能していた。"
+      }
+    ];
+
+    const state = {
+      pattern: "A",
+      mode: "life",
+      role: "all",
+      query: "",
+      yearAll: true,
+      year: 2026,
+      selectedId: "namidabashi",
+      detailOpen: true
+    };
+
+    const stage = document.getElementById("stage");
+    const mapPinsEl = document.getElementById("map-pins");
+    const patBListEl = document.getElementById("pat-b-list");
+
+    function getFilteredSpots() {
+      return SPOTS.filter(s => {
+        if (state.role !== "all" && s.role !== state.role) return false;
+        if (state.query && !`${s.name}${s.sub}${s.text}${s.role}`.includes(state.query)) return false;
+        if (!state.yearAll && s.openYear > state.year) return false;
+        return true;
+      });
+    }
+
+    function renderPins() {
+      const spots = getFilteredSpots();
+      mapPinsEl.innerHTML = spots.map(s => `
+        <button type="button" class="pin ${s.id === state.selectedId ? "selected" : ""}" data-id="${s.id}" style="left:${s.x}%; top:${s.y}%;">
+          <span class="pin-label">${s.name}</span>
+          <span class="pin-dot">${s.icon}</span>
+          <span class="pin-stem"></span>
+        </button>
+      `).join("");
+
+      patBListEl.innerHTML = spots.map(s => `
+        <button type="button" class="pat-b-item ${s.id === state.selectedId ? "active" : ""}" data-id="${s.id}">
+          <img class="pat-b-item-thumb" src="${s.img}" alt="">
+          <div>
+            <p class="pat-b-item-title">${s.name}</p>
+            <p class="pat-b-item-sub">${s.category} · ${s.role}</p>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function renderDetail() {
+      const spot = SPOTS.find(s => s.id === state.selectedId) || SPOTS[0];
+      document.querySelectorAll(".js-detail-panel").forEach(panel => {
+        panel.classList.toggle("closed", !state.detailOpen);
+      });
+      document.querySelectorAll(".js-d-title").forEach(el => el.textContent = spot.name);
+      document.querySelectorAll(".js-d-sub").forEach(el => el.textContent = spot.sub);
+      document.querySelectorAll(".js-d-img").forEach(el => { el.src = spot.img; el.alt = spot.name; });
+      document.querySelectorAll(".js-d-text").forEach(el => el.textContent = spot.text);
+      document.querySelectorAll(".js-d-cat").forEach(el => el.textContent = spot.category);
+      document.querySelectorAll(".js-d-role").forEach(el => el.textContent = spot.role);
+      document.querySelectorAll(".js-d-year").forEach(el => el.textContent = spot.year);
+    }
+
+    function renderYear() {
+      const label = state.yearAll ? "全年代" : `${state.year}年`;
+      document.querySelectorAll(".js-year-label").forEach(el => el.textContent = label);
+      document.querySelectorAll(".js-year-slider").forEach(el => el.value = state.year);
+      document.querySelectorAll(".js-year-all").forEach(el => el.classList.toggle("active", state.yearAll));
+    }
+
+    function setPattern(pat) {
+      state.pattern = pat;
+      stage.dataset.pattern = pat;
+      document.querySelectorAll(".proto-tab").forEach(b => b.classList.toggle("active", b.dataset.target === pat));
+      document.querySelectorAll(".ui-layer").forEach(layer => {
+        layer.classList.toggle("hidden", layer.dataset.for !== pat);
+      });
+    }
+
+    // Event bindings
+    document.querySelectorAll(".proto-tab").forEach(btn => {
+      btn.addEventListener("click", () => setPattern(btn.dataset.target));
+    });
+
+    document.addEventListener("click", (e) => {
+      const pin = e.target.closest(".pin, .pat-b-item");
+      if (pin) {
+        state.selectedId = pin.dataset.id;
+        state.detailOpen = true;
+        renderPins();
+        renderDetail();
+        return;
+      }
+
+      if (e.target.closest(".js-close-detail")) {
+        state.detailOpen = false;
+        renderDetail();
+        return;
+      }
+
+      const modeBtn = e.target.closest(".mode-btn");
+      if (modeBtn) {
+        state.mode = modeBtn.dataset.mode;
+        stage.dataset.mode = state.mode;
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
+        return;
+      }
+
+      const dimBtn = e.target.closest(".dim-btn");
+      if (dimBtn) {
+        const dim = dimBtn.dataset.dim;
+        document.querySelectorAll(".dim-btn").forEach(b => b.classList.toggle("active", b.dataset.dim === dim));
+        return;
+      }
+
+      const chip = e.target.closest(".js-filter-chips .chip");
+      if (chip) {
+        state.role = chip.dataset.role;
+        document.querySelectorAll(".js-filter-chips .chip").forEach(c => c.classList.toggle("active", c.dataset.role === state.role));
+        renderPins();
+        return;
+      }
+
+      if (e.target.closest(".js-year-all")) {
+        state.yearAll = true;
+        renderYear();
+        renderPins();
+      }
+    });
+
+    document.querySelectorAll(".js-search").forEach(input => {
+      input.addEventListener("input", (e) => {
+        state.query = e.target.value.trim();
+        document.querySelectorAll(".js-search").forEach(other => {
+          if (other !== e.target) other.value = state.query;
+        });
+        renderPins();
+      });
+    });
+
+    document.querySelectorAll(".js-year-slider").forEach(slider => {
+      slider.addEventListener("input", (e) => {
+        state.yearAll = false;
+        state.year = Number(e.target.value);
+        renderYear();
+        renderPins();
+      });
+    });
+
+    // Init
+    renderPins();
+    renderDetail();
+    renderYear();
+  </script>
+</body>
+</html>

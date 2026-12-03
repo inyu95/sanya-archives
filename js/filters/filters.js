@@ -663,13 +663,12 @@ function isMobileLayout() {
 
 function syncFilterPanelState(options) {
   if (!dom.filterPanel || !dom.filterToggle) return;
-  if (!isMobileLayout()) {
-    dom.filterPanel.classList.add("filter-panel--open");
-    dom.filterToggle.setAttribute("aria-expanded", "true");
-    return;
-  }
   if (options && options.initial) {
-    dom.filterPanel.classList.remove("filter-panel--open");
+    if (isMobileLayout()) {
+      dom.filterPanel.classList.remove("filter-panel--open");
+    } else {
+      dom.filterPanel.classList.add("filter-panel--open");
+    }
   }
   const isOpen = dom.filterPanel.classList.contains("filter-panel--open");
   dom.filterToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
@@ -681,12 +680,11 @@ export function setupFilterPanel() {
   }
   if (dom.filterToggle && dom.filterPanel) {
     dom.filterToggle.addEventListener("click", function () {
-      if (!isMobileLayout()) return;
       dom.filterPanel.classList.toggle("filter-panel--open");
       syncFilterPanelState();
     });
     window.matchMedia(MOBILE_BREAKPOINT).addEventListener("change", function () {
-      syncFilterPanelState();
+      syncFilterPanelState({ initial: true });
     });
     syncFilterPanelState({ initial: true });
   }

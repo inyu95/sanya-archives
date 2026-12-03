@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" data-mode="life">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>山谷アーカイブ — Google マップ風 UI試作品</title>
+  <style>
+    /* ==========================================================================
+       Google風（Material Design 3 / Google マップ的な構成）の試作品
+       - 左側の検索パネルに結果一覧・詳細カードを切り替えて表示
+       - 白いフローティング検索バー、チップ、丸いFAB、Material elevation
+       - 地図は薄いベージュ系の基調図。道路は白、主要道路は黄色
+       ========================================================================== */
+    [hidden] { display: none !important; }
+
+    :root {
+      --font: "Google Sans", "Google Sans Text", Roboto, "Noto Sans JP", "Yu Gothic UI", "Meiryo", "Hiragino Sans", sans-serif;
+      --sheet-h: 0px;
+      --mc-offset: 16px;
+      --panel-w: 408px;
+      --ease-m3: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    @media (max-width: 760px) {
+      :root { --sheet-h: 42vh; --mc-offset: 80px; }
+    }
+    body.panel-collapsed { --sheet-h: 0px; }
+
+    /* Light tokens (Material 3 baseline) */
+    :root,
+    [data-theme="light"] {
+      --surface: #ffffff;
+      --surface-2: #f8f9fa;
+      --surface-3: #f1f3f4;
+      --on-surface: #202124;
+      --on-surface-variant: #5f6368;
+      --outline: #dadce0;
+      --primary: #1a73e8;
+      --primary-container: #e8f0fe;
+      --on-primary: #ffffff;
+      --on-primary-container: #174ea6;
+      --inverse-surface: #323232;
+      --inverse-on-surface: #ffffff;
+      --elev-1: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+      --elev-2: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+      --elev-3: 0 4px 8px 3px rgba(60, 64, 67, 0.15), 0 1px 3px rgba(60, 64, 67, 0.3);
+      --scrim: rgba(32, 33, 36, 0.5);
+      --map-land: #efebe3;
+      --map-road: #ffffff;
+      --map-road-casing: #d9d3c6;
+      --map-major: #fcd66b;
+      --map-major-casing: #e2b44c;
+      --map-water: #aad3df;
+      --map-park: #cfe8c4;
+      --map-label: #6b665c;
+    }
+
+    [data-theme="dark"] {
+      --surface: #202124;
+      --surface-2: #292a2d;
+      --surface-3: #303134;
+      --on-surface: #e8eaed;
+      --on-surface-variant: #9aa0a6;
+      --outline: #5f6368;
+      --primary: #8ab4f8;
+      --primary-container: #394457;
+      --on-primary: #202124;
+      --on-primary-container: #d3e3fd;
+      --inverse-surface: #e8eaed;
+      --inverse-on-surface: #202124;
+      --elev-1: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 1px 3px 1px rgba(0, 0, 0, 0.35);
+      --elev-2: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.35);
+      --elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.6);
+      --scrim: rgba(0, 0, 0, 0.6);
+      --map-land: #1f2226;
+      --map-road: #3a3f46;
+      --map-road-casing: #1f2226;
+      --map-major: #6e6240;
+      --map-major-casing: #4b4430;
+      --map-water: #17324a;
+      --map-park: #22372a;
+      --map-label: #9aa0a6;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--on-surface);
+      background: var(--map-land);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    svg.i { width: 24px; height: 24px; fill: currentColor; flex-shrink: 0; }
+
+    /* ==========================================================================
+       Map Base (stylized San'ya streets)
+       ========================================================================== */
+    .map-base {
+      position: fixed;
+      inset: 0;
+      background: var(--map-land);
+      overflow: hidden;
+      transition: background 0.4s var(--ease-m3);
+    }
+
+    .map-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s var(--ease-m3);
+    }
+
+    .map-base.tilt .map-svg {
+      transform: perspective(1100px) rotateX(24deg) scale(1.12);
+      transform-origin: 50% 100%;
+    }
+
+    .water { fill: var(--map-water); }
+    .park { fill: var(--map-park); }
+
+    .roads-minor path,
+    .roads-major path,
+    .roads-major-casing path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    .roads-minor path {
+      stroke: var(--map-road);
+      stroke-width: 6px;
+    }
+    .roads-major-casing path {
+      stroke: var(--map-major-casing);
+      stroke-width: 12px;
+    }
+    .roads-major path {
+      stroke: var(--map-major);
+      stroke-width: 8px;
+    }
+    .roads-major-casing path,
+    .roads-major path,
+    .roads-minor path { transition: stroke 0.4s; }
+
+    [data-theme="dark"] .roads-major-casing path { stroke-width: 12px; }
+
+    .area-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: var(--map-label);
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       Markers (Google-like teardrop pins / photo markers)
+       ========================================================================== */
+    #markers {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border: 0;
+      padding: 0;
+      background: none;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s var(--ease-m3);
+    }
+
+    .marker:hover { z-index: 20; }
+    .marker.is-selected { z-index: 30; }
+
+    .marker-pin {
+      width: 34px;
+      height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background: var(--primary);
+      border: 2px solid #ffffff;
+      box-shadow: var(--elev-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s var(--ease-m3), background 0.25s;
+    }
+
+    .marker:hover .marker-pin { transform: rotate(-45deg) scale(1.1); }
+
+    .marker-pin-inner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(45deg);
+    }
+
+    .marker-pin-inner img {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+    }
+
+    .marker.is-selected .marker-pin {
+      background: #174ea6;
+      transform: rotate(-45deg) scale(1.15);
+    }
+
+    .marker-photo {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: var(--elev-2);
+      overflow: hidden;
+      background: #444;
+      transition: transform 0.25s var(--ease-m3), border-color 0.25s;
+    }
+
+    .marker-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .marker:hover .marker-photo { transform: scale(1.08); }
+    .marker.is-selected .marker-photo {
+      border-color: var(--primary);
+      transform: scale(1.12);
+    }
+
+    .marker-label {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--on-surface);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      box-shadow: var(--elev-1);
+    }
+
+    .marker.is-selected .marker-label {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* ==========================================================================
+       Side Panel (search + results + detail)
+       ========================================================================== */
+    .side-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--panel-w);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      box-shadow: var(--elev-2);
+      transition: transform 0.35s var(--ease-m3);
+    }
+
+    .side-panel.collapsed { transform: translateX(-100%); }
+
+    .panel-header {
+      flex-shrink: 0;
+      padding: 12px 12px 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--outline);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px 10px;
+    }
+
+    .brand-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      background: none;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .brand-btn img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--on-surface-variant);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .search-bar {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 6px 0 4px;
+      border-radius: 24px;
+      background: var(--surface-2);
+      box-shadow: var(--elev-1);
+      transition: box-shadow 0.2s, background 0.2s;
+    }
+
+    .search-bar:focus-within {
+      background: var(--surface);
+      box-shadow: var(--elev-2);
+    }
+
+    .search-bar input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      font-size: 16px;
+      color: var(--on-surface);
+      padding: 0 4px;
+    }
+
+    .search-bar input:focus { outline: none; }
+    .search-bar input::placeholder { color: var(--on-surface-variant); }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover { background: var(--surface-3); color: var(--on-surface); }
+    .icon-btn svg.i { width: 22px; height: 22px; }
+
+    /* Mode tabs (Google style underline tabs) */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin: 10px -12px 0;
+      border-bottom: 1px solid var(--outline);
+    }
+
+    .mode-tab {
+      height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 14px;
+      font-weight: 500;
+      position: relative;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .mode-tab:hover { background: var(--surface-2); }
+
+    .mode-tab[aria-selected="true"] {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .mode-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 0;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+    }
+
+    /* Chips */
+    .chips-wrap {
+      margin: 10px -12px 0;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--on-surface);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .chip:hover { background: var(--surface-2); }
+
+    .chip[aria-pressed="true"] {
+      background: var(--primary-container);
+      border-color: transparent;
+      color: var(--on-primary-container);
+    }
+
+    .chip-img {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+    }
+
+    .chip-row-label {
+      flex-shrink: 0;
+      align-self: center;
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      width: 44px;
+    }
+
+    .panel-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* Results list */
+    .result-meta-head {
+      padding: 14px 16px 6px;
+      font-size: 13px;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .clear-link {
+      border: 0;
+      background: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 16px;
+    }
+
+    .clear-link:hover { background: var(--primary-container); }
+
+    .result {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      text-align: left;
+      transition: background 0.15s;
+      border-bottom: 1px solid var(--surface-3);
+    }
+
+    .result:hover { background: var(--surface-2); }
+
+    .result-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--surface-3);
+    }
+
+    .result-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .result-name {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-meta {
+      font-size: 13px;
+      color: var(--on-surface-variant);
+    }
+
+    .result-years {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      opacity: 0.85;
+    }
+
+    .empty {
+      padding: 40px 16px;
+      text-align: center;
+      color: var(--on-surface-variant);
+      font-size: 14px;
+    }
+
+    /* Detail view (place card) */
+    .detail-header {
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--outline);
+      flex-shrink: 0;
+    }
+
+    .detail-header span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+
+    .hero {
+      position: relative;
+      height: 240px;
+      background: var(--surface-3);
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s var(--ease-m3);
+    }
+
+    .hero:hover img { transform: scale(1.02); }
+
+    .hero-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--on-surface);
+      box-shadow: var(--elev-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-nav.prev { left: 12px; }
+    .hero-nav.next { right: 12px; }
+
+    .hero-counter {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      background: rgba(32, 33, 36, 0.72);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .detail-body { padding: 16px 20px 24px; }
+
+    .detail-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 400;
+      line-height: 1.25;
+      color: var(--on-surface);
+    }
+
+    .detail-sub {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--on-surface-variant);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      margin: 18px 0 4px;
+    }
+
+    .action {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 2px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--primary);
+      border-radius: 12px;
+    }
+
+    .action:hover { background: var(--surface-2); }
+
+    .action-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .action-circle svg.i { width: 20px; height: 20px; }
+
+    .divider {
+      height: 1px;
+      background: var(--outline);
+      margin: 16px 0;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .detail-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--on-surface);
+    }
+
+    .info-row {
+      display: flex;
+      gap: 16px;
+      padding: 10px 0;
+      align-items: flex-start;
+    }
+
+    .info-row svg.i {
+      color: var(--on-surface-variant);
+      width: 22px;
+      height: 22px;
+      margin-top: 1px;
+    }
+
+    .info-k {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+    }
+
+    .info-v {
+      font-size: 14px;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .grid-thumb {
+      border: 0;
+      padding: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 1;
+      background: var(--surface-3);
+    }
+
+    .grid-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s;
+    }
+
+    .grid-thumb:hover img { transform: scale(1.06); }
+
+    /* Floating panel toggle (when collapsed) */
+    #btn-open-panel {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 31;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--surface);
+      color: var(--on-surface);
+      box-shadow: var(--elev-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       Top right utilities
+       ========================================================================== */
+    .top-actions {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 35;
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 20px;
+      border: 0;
+      background: var(--surface);
+      color: var(--on-surface);
+      box-shadow: var(--elev-1);
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: box-shadow 0.2s;
+    }
+
+    .pill-btn:hover { box-shadow: var(--elev-2); }
+
+    .pill-btn.icon-only {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       Bottom: year slider card, map controls (FAB + zoom + layers)
+       ========================================================================== */
+    .year-card {
+      position: fixed;
+      bottom: calc(var(--sheet-h) + 16px);
+      left: calc(var(--panel-w) + 24px);
+      right: 96px;
+      max-width: 560px;
+      margin: 0 auto;
+      z-index: 34;
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--elev-2);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: left 0.35s var(--ease-m3), bottom 0.35s var(--ease-m3);
+    }
+
+    body.panel-collapsed .year-card { left: 24px; }
+
+    @media (max-width: 760px) {
+      .year-card { left: 12px; right: 12px; bottom: calc(var(--sheet-h) + 12px); }
+    }
+
+    .year-title {
+      display: flex;
+      flex-direction: column;
+      min-width: 74px;
+    }
+
+    .year-title strong {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .year-title span {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .year-slider-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .year-slider {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .year-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chip-toggle {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 16px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    .chip-toggle[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: transparent;
+    }
+
+    .map-controls {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--sheet-h) + var(--mc-offset));
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      transition: bottom 0.35s var(--ease-m3);
+    }
+
+    .fab {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--surface);
+      color: var(--on-surface-variant);
+      box-shadow: var(--elev-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .fab:hover { background: var(--surface-2); color: var(--on-surface); }
+
+    .zoom-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: var(--elev-2);
+      overflow: hidden;
+    }
+
+    .zoom-card button {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-card button:hover { background: var(--surface-2); color: var(--on-surface); }
+    .zoom-card button + button { border-top: 1px solid var(--outline); }
+
+    .layers-wrap { position: relative; }
+
+    .layers-pop {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 10px);
+      width: 240px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--elev-3);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .layers-pop h3 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.02em;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      height: 56px;
+      border-radius: 12px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--on-surface);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 0 12px;
+      gap: 2px;
+    }
+
+    .seg-btn small {
+      font-size: 11px;
+      color: var(--on-surface-variant);
+      font-weight: 400;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      border: 2px solid var(--primary);
+      padding: 0 11px;
+    }
+
+    .seg-btn[aria-pressed="true"] small { color: var(--primary); }
+
+    /* ==========================================================================
+       Splash (Google-style welcome dialog over a historical photo)
+       ========================================================================== */
+    .splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        linear-gradient(rgba(20, 20, 22, 0.35), rgba(20, 20, 22, 0.55)),
+        url("assets/photos/泪橋/1960年代の泪橋交差点（提供：ほていや）.jpg") center / cover no-repeat;
+      transition: opacity 0.35s var(--ease-m3), visibility 0.35s;
+    }
+
+    .splash.leaving {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .splash-card {
+      width: min(480px, 100%);
+      background: #ffffff;
+      color: #202124;
+      border-radius: 28px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+      animation: rise 0.45s var(--ease-m3);
+    }
+
+    @keyframes rise {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .splash-hero {
+      height: 170px;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.35) 100%),
+        url("assets/photos/泪橋/1960年代の泪橋交差点（提供：ほていや）.jpg") center 40% / cover no-repeat;
+    }
+
+    .splash-body { padding: 20px 24px 12px; }
+
+    .splash-en {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #5f6368;
+    }
+
+    .splash-title {
+      margin: 4px 0 2px;
+      font-size: 28px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+    }
+
+    .splash-tagline {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: #5f6368;
+    }
+
+    .splash-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border: 1px solid #dadce0;
+      border-radius: 16px;
+      background: #ffffff;
+      text-align: left;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .splash-option:hover {
+      background: #f8f9fa;
+      border-color: #1a73e8;
+    }
+
+    .splash-option-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #e8f0fe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .splash-option-icon img { width: 26px; height: 26px; object-fit: contain; }
+
+    .splash-option-text { flex: 1; min-width: 0; }
+
+    .splash-option-name {
+      display: block;
+      font-size: 16px;
+      font-weight: 500;
+      color: #202124;
+    }
+
+    .splash-option-desc {
+      display: block;
+      font-size: 12.5px;
+      color: #5f6368;
+      line-height: 1.5;
+      margin-top: 2px;
+    }
+
+    .splash-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 4px;
+      padding: 8px 12px 14px;
+    }
+
+    .text-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 18px;
+      border: 0;
+      background: transparent;
+      color: #1a73e8;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .text-btn:hover { background: #e8f0fe; }
+
+    .splash-credit {
+      position: fixed;
+      bottom: 12px;
+      right: 16px;
+      margin: 0;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* ==========================================================================
+       Dialogs (lightbox / about / timeline)
+       ========================================================================== */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: var(--scrim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .dialog {
+      width: min(760px, 100%);
+      max-height: 88vh;
+      background: var(--surface);
+      color: var(--on-surface);
+      border-radius: 28px;
+      box-shadow: var(--elev-3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: rise 0.3s var(--ease-m3);
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 16px 10px 24px;
+    }
+
+    .dialog-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 400;
+    }
+
+    .dialog-body {
+      padding: 0 24px 24px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .dialog-body p { margin: 0 0 12px; }
+
+    .lb-img {
+      width: 100%;
+      max-height: 60vh;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #000;
+      display: block;
+    }
+
+    .lb-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .lb-caption {
+      margin: 0;
+      font-size: 13px;
+      color: var(--on-surface-variant);
+      text-align: center;
+      flex: 1;
+    }
+
+    .about-list {
+      margin-top: 12px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .about-list div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+    }
+
+    .about-list div + div { border-top: 1px solid var(--outline); }
+    .about-list span:first-child { color: var(--on-surface-variant); }
+
+    /* Snackbar */
+    .snackbar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--sheet-h) + 96px);
+      transform: translate(-50%, 16px);
+      z-index: 130;
+      padding: 12px 20px;
+      border-radius: 8px;
+      background: var(--inverse-surface);
+      color: var(--inverse-on-surface);
+      font-size: 14px;
+      box-shadow: var(--elev-3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.3s var(--ease-m3), bottom 0.35s;
+      white-space: nowrap;
+    }
+
+    .snackbar.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* ==========================================================================
+       Responsive: bottom sheet on narrow screens
+       ========================================================================== */
+    @media (max-width: 760px) {
+      .side-panel {
+        top: auto;
+        right: 0;
+        width: 100%;
+        height: var(--sheet-h, 42vh);
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.18);
+      }
+      .side-panel.collapsed { transform: translateY(100%); }
+      .side-panel { height: 42vh; }
+      .splash-modes-note { display: none; }
+      .top-actions .pill-btn:not(.icon-only) { display: none; }
+      .map-controls { bottom: calc(42vh + 80px); }
+      body.panel-collapsed .map-controls { bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Base map -->
+  <div id="map-base" class="map-base tilt" aria-label="山谷エリアの地図（プロトタイプ）">
+    <svg class="map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="water" d="M84 -5 C80 25 90 55 82 105 L105 105 L105 -5 Z"/>
+      <rect class="park" x="18" y="14" width="12" height="9"/>
+      <rect class="park" x="71" y="72" width="8" height="10"/>
+      <g class="roads-minor">
+        <path d="M-5 62 L105 70"/>
+        <path d="M20 -5 L30 105"/>
+        <path d="M75 -5 L68 105"/>
+        <path d="M-5 25 L105 28"/>
+        <path d="M0 86 L100 80"/>
+        <path d="M-5 10 L60 16"/>
+        <path d="M40 30 L44 105"/>
+        <path d="M-5 80 L30 74"/>
+      </g>
+      <g class="roads-major-casing">
+        <path d="M-5 47 L105 36"/>
+        <path d="M53 -5 L58 105"/>
+      </g>
+      <g class="roads-major">
+        <path d="M-5 47 L105 36"/>
+        <path d="M53 -5 L58 105"/>
+      </g>
+    </svg>
+    <span class="area-label" style="left: 22%; top: 22%;">南千住</span>
+    <span class="area-label" style="left: 68%; top: 26%;">清川</span>
+    <span class="area-label" style="left: 44%; top: 64%;">日本堤</span>
+    <span class="area-label" style="left: 74%; top: 60%;">三ノ輪</span>
+  </div>
+
+  <!-- Markers -->
+  <div id="markers"></div>
+
+  <!-- Side panel -->
+  <aside id="side-panel" class="side-panel" aria-label="検索と記録">
+    <div id="header-results" class="panel-header">
+      <div class="brand-row">
+        <button id="brand-btn" class="brand-btn" type="button" title="起動画面を表示">
+          <img src="assets/favicon-48.png" alt="">
+          <span>
+            <span class="brand-name">山谷アーカイブ</span>
+            <span class="brand-sub">San'ya Archives</span>
+          </span>
+        </button>
+        <button id="btn-menu" class="icon-btn" type="button" aria-label="パネルを閉じる" title="パネルを閉じる">
+          <svg class="i" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+        </button>
+      </div>
+
+      <div class="search-bar">
+        <button class="icon-btn" type="button" aria-label="検索" tabindex="-1">
+          <svg class="i" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        </button>
+        <input id="search-input" type="search" placeholder="山谷の場所・キーワードを検索" autocomplete="off" spellcheck="false">
+        <button id="search-clear" class="icon-btn" type="button" aria-label="検索をクリア" hidden>
+          <svg class="i" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+
+      <div class="mode-tabs" role="tablist" aria-label="モード">
+        <button id="tab-life" class="mode-tab" type="button" role="tab" aria-selected="true">生活史編</button>
+        <button id="tab-memory" class="mode-tab" type="button" role="tab" aria-selected="false">記憶編</button>
+      </div>
+
+      <div class="chips-wrap">
+        <div class="chip-row" id="role-chips" aria-label="生活行為で絞り込み"></div>
+        <div class="chip-row" id="category-chips" aria-label="カテゴリで絞り込み"></div>
+      </div>
+    </div>
+
+    <div id="header-detail" class="detail-header" hidden>
+      <button id="btn-back" class="icon-btn" type="button" aria-label="一覧に戻る" title="一覧に戻る">
+        <svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
+      <span>戻る</span>
+    </div>
+
+    <div id="panel-scroll" class="panel-scroll">
+      <!-- Results view -->
+      <div id="results-view">
+        <div class="result-meta-head">
+          <span id="result-count">0 件の記録</span>
+          <button id="btn-filter-clear" class="clear-link" type="button">絞り込みをクリア</button>
+        </div>
+        <div id="result-list"></div>
+      </div>
+
+      <!-- Detail view -->
+      <div id="detail-view" hidden>
+        <div id="hero" class="hero" role="button" tabindex="0" aria-label="写真を拡大表示">
+          <img id="d-photo" src="" alt="">
+          <button id="d-prev" class="hero-nav prev" type="button" aria-label="前の写真">
+            <svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
+          <button id="d-next" class="hero-nav next" type="button" aria-label="次の写真">
+            <svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          </button>
+          <span id="d-counter" class="hero-counter">1 / 1</span>
+        </div>
+
+        <div class="detail-body">
+          <h2 id="d-title" class="detail-title"></h2>
+          <p id="d-sub" class="detail-sub"></p>
+
+          <div class="actions">
+            <button id="d-fly" class="action" type="button">
+              <span class="action-circle"><svg class="i" viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg></span>
+              この場所へ
+            </button>
+            <button id="d-scan" class="action" type="button" hidden>
+              <span class="action-circle"><svg class="i" viewBox="0 0 24 24"><path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.18L19.1 7.5 12 10.99 4.9 7.5 12 4.18zM4 9.1l7 3.5v7.62l-7-3.5V9.1zm9 11.12v-7.62l7-3.5v7.62l-7 3.5z"/></svg></span>
+              3Dスキャン
+            </button>
+            <button id="d-share" class="action" type="button">
+              <span class="action-circle"><svg class="i" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg></span>
+              共有
+            </button>
+            <button id="d-save" class="action" type="button">
+              <span class="action-circle"><svg class="i" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z"/></svg></span>
+              保存
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <h3 class="section-title">概要</h3>
+          <p id="d-desc" class="detail-desc"></p>
+
+          <div class="divider"></div>
+
+          <h3 class="section-title">詳細</h3>
+          <div id="d-info"></div>
+
+          <div class="divider"></div>
+
+          <h3 class="section-title">写真</h3>
+          <div id="d-grid" class="photo-grid"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <button id="btn-open-panel" type="button" aria-label="パネルを開く" title="パネルを開く" hidden>
+    <svg class="i" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+  </button>
+
+  <!-- Top right utilities -->
+  <div class="top-actions">
+    <button id="btn-timeline" class="pill-btn" type="button" title="山谷地域の年表を表示">
+      <svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+      年表
+    </button>
+    <button id="btn-about" class="pill-btn icon-only" type="button" title="山谷アーカイブについて" aria-label="山谷アーカイブについて">
+      <svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+    </button>
+  </div>
+
+  <!-- Year slider card -->
+  <div class="year-card" role="group" aria-label="年代フィルター">
+    <button id="btn-year-all" class="chip-toggle" type="button" aria-pressed="true">すべて</button>
+    <div class="year-title">
+      <strong>年代</strong>
+      <span id="year-label">すべて</span>
+    </div>
+    <div class="year-slider-wrap">
+      <input id="year-slider" class="year-slider" type="range" min="1930" max="2026" value="2026" step="1" aria-label="年代">
+      <div class="year-ticks" aria-hidden="true">
+        <span>1930</span><span>1955</span><span>1980</span><span>2005</span><span>2026</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map controls -->
+  <div class="map-controls">
+    <div class="layers-wrap">
+      <div id="layers-pop" class="layers-pop" hidden>
+        <h3>地図の種類</h3>
+        <div class="seg-row">
+          <button id="seg-geo-3d" class="seg-btn" type="button" aria-pressed="true">立体<small>傾斜ビュー</small></button>
+          <button id="seg-geo-2d" class="seg-btn" type="button" aria-pressed="false">平面<small>俯瞰ビュー</small></button>
+        </div>
+        <h3>外観</h3>
+        <div class="seg-row">
+          <button id="seg-theme-light" class="seg-btn" type="button" aria-pressed="true">ライト<small>標準</small></button>
+          <button id="seg-theme-dark" class="seg-btn" type="button" aria-pressed="false">ダーク<small>夜間</small></button>
+        </div>
+      </div>
+      <button id="btn-layers" class="fab" type="button" aria-label="地図の種類" title="地図の種類">
+        <svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg>
+      </button>
+    </div>
+
+    <div class="zoom-card">
+      <button id="btn-zoom-in" type="button" aria-label="ズームイン" title="ズームイン">
+        <svg class="i" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      </button>
+      <button id="btn-zoom-out" type="button" aria-label="ズームアウト" title="ズームアウト">
+        <svg class="i" viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
+      </button>
+    </div>
+
+    <button id="btn-home" class="fab" type="button" aria-label="初期ビューに戻る" title="初期ビューに戻る">
+      <svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+    </button>
+  </div>
+
+  <!-- Splash -->
+  <div id="splash" class="splash">
+    <div class="splash-card">
+      <div class="splash-hero" aria-hidden="true"></div>
+      <div class="splash-body">
+        <p class="splash-en">San'ya Archives</p>
+        <h1 class="splash-title">山谷アーカイブ</h1>
+        <p class="splash-tagline">－都市周縁の生活史－</p>
+
+        <button id="splash-life" class="splash-option" type="button">
+          <span class="splash-option-icon"><img src="assets/icons/食べる.png" alt=""></span>
+          <span class="splash-option-text">
+            <span class="splash-option-name">生活史編</span>
+            <span class="splash-option-desc">山谷地域の生活の記録（生活行為、3Dスキャン、インタビュー他）</span>
+          </span>
+        </button>
+
+        <button id="splash-memory" class="splash-option" type="button">
+          <span class="splash-option-icon"><img src="assets/icons/集う.png" alt=""></span>
+          <span class="splash-option-text">
+            <span class="splash-option-name">記憶編</span>
+            <span class="splash-option-desc">山谷地域の過去と現代の風景（過去写真）</span>
+          </span>
+        </button>
+      </div>
+      <div class="splash-foot">
+        <button id="splash-about" class="text-btn" type="button">概要</button>
+        <button id="splash-timeline" class="text-btn" type="button">年表</button>
+      </div>
+    </div>
+    <p class="splash-credit">背景：1960年代の泪橋交差点（提供：ほていや）</p>
+  </div>
+
+  <!-- Generic dialog -->
+  <div id="dialog-scrim" class="scrim" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button id="dialog-close" class="icon-btn" type="button" aria-label="閉じる">
+          <svg class="i" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div id="dialog-body" class="dialog-body"></div>
+    </div>
+  </div>
+
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // Sample data (same as ui-hig-prototype.html, using local assets)
+    // =========================================================================
+    const SPOTS = [
+      {
+        id: "namidabashi", name: "泪橋交差点", category: "ランドマーク", role: "移動する",
+        icon: "assets/icons/移動する.png", openYear: 1930, closeYear: 2026,
+        x: 55, y: 41, hasScan: false,
+        desc: "明治通りと吉野通りが交差する山谷地域の象徴的な交差点。かつて思川に架かっていた橋の名に由来し、高度経済成長期には多くの労働者や商店街の往来で賑わった。",
+        photos: [
+          { src: "assets/photos/泪橋/1960年代の泪橋交差点（提供：ほていや）.jpg", caption: "1960年代の泪橋交差点（提供：ほていや）" }
+        ]
+      },
+      {
+        id: "hoteiya", name: "ほていや", category: "簡易宿泊所", role: "寝る",
+        icon: "assets/icons/寝る.png", openYear: 1948, closeYear: 2026,
+        x: 46, y: 33, hasScan: true,
+        desc: "戦後の空襲で焼失した簡易旅館を再建して始まった宿泊所。現在は国内外の旅行者も受け入れる宿泊施設として、山谷の記憶と写真を大切に保存・提供している。",
+        photos: [
+          { src: "assets/photos/ほていや/空襲で焼失した簡易旅館を裏の３メートル道路側に再建した時の『ほていや』(提供：ほていや).jpg", caption: "空襲後に再建された当時の「ほていや」（提供：ほていや）" }
+        ]
+      },
+      {
+        id: "asahi", name: "あさひ食堂", category: "飲食店", role: "食べる",
+        icon: "assets/icons/食べる.png", openYear: 1955, closeYear: 2016,
+        x: 36, y: 52, hasScan: false,
+        desc: "いろは会商店街近くで長く親しまれた大衆食堂。早朝から労働者や地域住民の胃袋を支え、手作りの惣菜が並ぶ温かな空間だった。",
+        photos: [
+          { src: "assets/photos/あさひ食堂/20140618134838010.jpg", caption: "営業当時のあさひ食堂 外観（2014年）" },
+          { src: "assets/photos/あさひ食堂/20140618135025392.jpg", caption: "店内の風景（2014年）" }
+        ]
+      },
+      {
+        id: "sekaihonten", name: "世界本店", category: "商業施設", role: "買う",
+        icon: "assets/icons/買う.png", openYear: 1952, closeYear: 1995,
+        x: 63, y: 52, hasScan: false,
+        desc: "泪橋交差点の角に構えていた衣料品・生活用品店。昭和30年代から60年代にかけて、地域のランドマークとして多くの写真にその姿が残されている。",
+        photos: [
+          { src: "assets/photos/世界本店/昭和３０年代頃の山谷「世界本店」（提供：ほていや）.jpg", caption: "昭和30年代頃の山谷「世界本店」（提供：ほていや）" },
+          { src: "assets/photos/世界本店/昭和６０年頃の山谷「世界本店」と泪橋交差点（提供：ほていや）.jpg", caption: "昭和60年頃の「世界本店」と泪橋交差点（提供：ほていや）" }
+        ]
+      },
+      {
+        id: "irohakai", name: "いろは会商店街", category: "商店街", role: "集う",
+        icon: "assets/icons/集う.png", openYear: 1950, closeYear: 2026,
+        x: 33, y: 61, hasScan: true,
+        desc: "かつてアーケードが架かり、映画館や食堂、日用品店が軒を連ねた山谷の生活の中心地。時代の変化とともに姿を変えながらも、地域の記憶が色濃く残る通り。",
+        photos: [
+          { src: "assets/photos/いろは会商店街/20180306042654e56.jpg", caption: "いろは会商店街の通り（2018年）" }
+        ]
+      },
+      {
+        id: "yodoya", name: "淀屋酒店", category: "酒場・角打ち", role: "呑む",
+        icon: "assets/icons/呑む.png", openYear: 1960, closeYear: 2026,
+        x: 72, y: 40, hasScan: false,
+        desc: "地域の常連客が集う老舗酒店。仕事終わりの一杯を通じて人と人がつながる、山谷ならではの社交の場としての役割を担ってきた。",
+        photos: [
+          { src: "assets/photos/淀屋酒店/20210502044125386.jpg", caption: "淀屋酒店 外観（2021年）" },
+          { src: "assets/photos/淀屋酒店/20230605012631162.jpg", caption: "店先の風景（2023年）" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    const state = {
+      mode: "life",
+      geometry: "3d",
+      theme: "light",
+      query: "",
+      role: null,
+      category: null,
+      yearAll: true,
+      year: 2026,
+      selectedId: null,
+      photoIndex: 0,
+      lbIndex: 0,
+      zoom: 0
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const ICON_CHECK = '<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+    const ICON_CATEGORY = '<svg class="i" viewBox="0 0 24 24"><path d="M12 2l-5.5 9h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13c-2.49 0-4.5 2.01-4.5 4.5s2.01 4.5 4.5 4.5 4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zm0 7a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z"/></svg>';
+    const ICON_PEOPLE = '<svg class="i" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
+    const ICON_CAL = '<svg class="i" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>';
+    const ICON_PLACE = '<svg class="i" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function showToast(msg) {
+      const el = $("snackbar");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function yearRange(s) {
+      return `${s.openYear}年 – ${s.closeYear === 2026 ? "現在" : s.closeYear + "年"}`;
+    }
+
+    function getFiltered() {
+      const q = state.query.trim().toLowerCase();
+      return SPOTS.filter((s) => {
+        if (q && !(s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.category.toLowerCase().includes(q))) return false;
+        if (state.role && s.role !== state.role) return false;
+        if (state.category && s.category !== state.category) return false;
+        if (!state.yearAll && (state.year < s.openYear || state.year > s.closeYear)) return false;
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // Rendering
+    // =========================================================================
+    function renderChips() {
+      const roles = [...new Set(SPOTS.map((s) => s.role))];
+      const categories = [...new Set(SPOTS.map((s) => s.category))];
+
+      $("role-chips").innerHTML = roles.map((r) => {
+        const on = state.role === r;
+        const icon = SPOTS.find((s) => s.role === r).icon;
+        return `<button class="chip" type="button" data-role="${r}" aria-pressed="${on}">
+          ${on ? ICON_CHECK : `<img class="chip-img" src="${icon}" alt="">`}${r}
+        </button>`;
+      }).join("");
+
+      $("category-chips").innerHTML = categories.map((c) => {
+        const on = state.category === c;
+        return `<button class="chip" type="button" data-cat="${c}" aria-pressed="${on}">
+          ${on ? ICON_CHECK : ""}${c}
+        </button>`;
+      }).join("");
+    }
+
+    function renderMarkers() {
+      const visible = new Set(getFiltered().map((s) => s.id));
+      $("markers").innerHTML = SPOTS.map((s) => {
+        const sel = state.selectedId === s.id;
+        const body = state.mode === "memory"
+          ? `<span class="marker-photo"><img src="${s.photos[0].src}" alt=""></span>`
+          : `<span class="marker-pin"><span class="marker-pin-inner"><img src="${s.icon}" alt=""></span></span>`;
+        return `<button class="marker ${sel ? "is-selected" : ""}" type="button"
+            data-spot-id="${s.id}" style="left:${s.x}%;top:${s.y}%"
+            aria-label="${s.name}" ${visible.has(s.id) ? "" : "hidden"}>
+            ${body}
+            <span class="marker-label">${s.name}</span>
+          </button>`;
+      }).join("");
+    }
+
+    function renderList() {
+      const list = getFiltered();
+      $("result-count").textContent = `${list.length} 件の記録`;
+      $("result-list").innerHTML = list.length
+        ? list.map((s) => `
+          <button class="result" type="button" data-spot-id="${s.id}">
+            <img class="result-thumb" src="${s.photos[0].src}" alt="">
+            <span class="result-text">
+              <span class="result-name">${s.name}</span>
+              <span class="result-meta">${s.category} · ${s.role}</span>
+              <span class="result-years">${yearRange(s)}</span>
+            </span>
+          </button>`).join("")
+        : `<p class="empty">該当する記録がありません</p>`;
+    }
+
+    function infoRow(iconSvg, key, value) {
+      return `<div class="info-row">${iconSvg}<div><div class="info-k">${key}</div><div class="info-v">${value}</div></div></div>`;
+    }
+
+    function renderHero() {
+      const s = SPOTS.find((x) => x.id === state.selectedId);
+      if (!s) return;
+      const p = s.photos[state.photoIndex];
+      $("d-photo").src = p.src;
+      $("d-photo").alt = p.caption;
+      $("d-counter").textContent = `${state.photoIndex + 1} / ${s.photos.length}`;
+      const multi = s.photos.length > 1;
+      $("d-prev").hidden = !multi;
+      $("d-next").hidden = !multi;
+      $("d-counter").hidden = !multi;
+    }
+
+    // =========================================================================
+    // Views
+    // =========================================================================
+    function setPanelOpen(open) {
+      $("side-panel").classList.toggle("collapsed", !open);
+      document.body.classList.toggle("panel-collapsed", !open);
+      $("btn-open-panel").hidden = open;
+    }
+
+    function openDetail(id) {
+      const s = SPOTS.find((x) => x.id === id);
+      if (!s) return;
+      state.selectedId = id;
+      state.photoIndex = 0;
+
+      $("header-results").hidden = true;
+      $("header-detail").hidden = false;
+      $("results-view").hidden = true;
+      $("detail-view").hidden = false;
+      $("panel-scroll").scrollTop = 0;
+
+      $("d-title").textContent = s.name;
+      $("d-sub").textContent = `${s.category} · ${s.role}`;
+      $("d-desc").textContent = s.desc;
+      $("d-scan").hidden = !s.hasScan;
+      $("d-info").innerHTML = [
+        infoRow(ICON_CATEGORY, "カテゴリ", s.category),
+        infoRow(ICON_PEOPLE, "生活行為", s.role),
+        infoRow(ICON_CAL, "開業 / 閉業", yearRange(s)),
+        infoRow(ICON_PLACE, "所在地", "東京都台東区 山谷周辺")
+      ].join("");
+      $("d-grid").innerHTML = s.photos.map((p, i) => `
+        <button class="grid-thumb" type="button" data-index="${i}" aria-label="${p.caption}">
+          <img src="${p.src}" alt="">
+        </button>`).join("");
+
+      renderHero();
+      renderMarkers();
+      setPanelOpen(true);
+    }
+
+    function closeDetail() {
+      state.selectedId = null;
+      $("header-results").hidden = false;
+      $("header-detail").hidden = true;
+      $("results-view").hidden = false;
+      $("detail-view").hidden = true;
+      renderMarkers();
+    }
+
+    // Dialogs
+    function openDialog(title) {
+      $("dialog-title").textContent = title;
+      $("dialog-scrim").hidden = false;
+    }
+
+    function closeDialog() {
+      $("dialog-scrim").hidden = true;
+      $("dialog-body").innerHTML = "";
+    }
+
+    function renderLightbox() {
+      const s = SPOTS.find((x) => x.id === state.selectedId);
+      if (!s) return;
+      const p = s.photos[state.lbIndex];
+      const multi = s.photos.length > 1;
+      $("dialog-title").textContent = s.name;
+      $("dialog-body").innerHTML = `
+        <img class="lb-img" src="${p.src}" alt="${p.caption}">
+        <div class="lb-nav">
+          ${multi ? `<button class="icon-btn" type="button" data-step="-1" aria-label="前の写真"><svg class="i" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>` : ""}
+          <p class="lb-caption">${p.caption}${multi ? `（${state.lbIndex + 1} / ${s.photos.length}）` : ""}</p>
+          ${multi ? `<button class="icon-btn" type="button" data-step="1" aria-label="次の写真"><svg class="i" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>` : ""}
+        </div>`;
+    }
+
+    function openLightbox(index) {
+      state.lbIndex = index;
+      $("dialog-scrim").hidden = false;
+      renderLightbox();
+      $("dialog-title").textContent = SPOTS.find((x) => x.id === state.selectedId).name;
+    }
+
+    function openAbout() {
+      openDialog("山谷アーカイブについて");
+      $("dialog-body").innerHTML = `
+        <p><strong>山谷アーカイブ（San'ya Archives）</strong>は、山谷地域（現・台東区北部地域）の記憶や生活の痕跡を、地図上でたどることができるデジタルアーカイブです。</p>
+        <p>簡易宿泊所、酒場、商店街など、この場所での生活に結びついた記録を「生活史編」「記憶編」の2つの視点で閲覧することができます。</p>
+        <div class="about-list">
+          <div><span>設計方針</span><span>Google マップ風（検索パネル＋詳細カード）</span></div>
+          <div><span>制作</span><span>studio sputnik</span></div>
+        </div>`;
+    }
+
+    function openTimeline() {
+      openDialog("山谷地域 年表");
+      $("dialog-body").innerHTML = `
+        <p style="font-size:12.5px;color:var(--on-surface-variant);margin-top:0;">山谷地域における寄せ場空間の系譜 〜政治・災害・都市・建築〜</p>
+        <img class="lb-img" src="assets/timeline/sanya-timeline.png" alt="山谷地域の年表" style="max-height:none;background:none;">`;
+    }
+
+    // Mode / geometry / theme
+    function setMode(mode) {
+      state.mode = mode;
+      document.documentElement.setAttribute("data-mode", mode);
+      $("tab-life").setAttribute("aria-selected", String(mode === "life"));
+      $("tab-memory").setAttribute("aria-selected", String(mode === "memory"));
+      setTheme(mode === "memory" ? "dark" : "light");
+      renderMarkers();
+      renderList();
+      showToast(mode === "life" ? "生活史編に切り替えました" : "記憶編（過去写真）に切り替えました");
+    }
+
+    function setGeometry(geo) {
+      state.geometry = geo;
+      $("map-base").classList.toggle("tilt", geo === "3d");
+      $("seg-geo-3d").setAttribute("aria-pressed", String(geo === "3d"));
+      $("seg-geo-2d").setAttribute("aria-pressed", String(geo === "2d"));
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+      $("seg-theme-light").setAttribute("aria-pressed", String(theme === "light"));
+      $("seg-theme-dark").setAttribute("aria-pressed", String(theme === "dark"));
+    }
+
+    // =========================================================================
+    // Events
+    // =========================================================================
+    function enterApp(mode) {
+      $("splash").classList.add("leaving");
+      setMode(mode);
+    }
+
+    $("splash-life").addEventListener("click", () => enterApp("life"));
+    $("splash-memory").addEventListener("click", () => enterApp("memory"));
+    $("splash-about").addEventListener("click", openAbout);
+    $("splash-timeline").addEventListener("click", openTimeline);
+
+    $("brand-btn").addEventListener("click", () => $("splash").classList.remove("leaving"));
+
+    $("tab-life").addEventListener("click", () => setMode("life"));
+    $("tab-memory").addEventListener("click", () => setMode("memory"));
+
+    $("btn-menu").addEventListener("click", () => setPanelOpen(false));
+    $("btn-open-panel").addEventListener("click", () => setPanelOpen(true));
+
+    // Search
+    $("search-input").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      $("search-clear").hidden = state.query.length === 0;
+      renderList();
+      renderMarkers();
+    });
+
+    $("search-clear").addEventListener("click", () => {
+      state.query = "";
+      $("search-input").value = "";
+      $("search-clear").hidden = true;
+      renderList();
+      renderMarkers();
+    });
+
+    // Chips
+    $("role-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-role]");
+      if (!btn) return;
+      const r = btn.dataset.role;
+      state.role = state.role === r ? null : r;
+      renderChips();
+      renderList();
+      renderMarkers();
+    });
+
+    $("category-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      const c = btn.dataset.cat;
+      state.category = state.category === c ? null : c;
+      renderChips();
+      renderList();
+      renderMarkers();
+    });
+
+    $("btn-filter-clear").addEventListener("click", () => {
+      state.role = null;
+      state.category = null;
+      state.query = "";
+      $("search-input").value = "";
+      $("search-clear").hidden = true;
+      renderChips();
+      renderList();
+      renderMarkers();
+      showToast("絞り込みをクリアしました");
+    });
+
+    // Select a spot (marker / list)
+    $("markers").addEventListener("click", (e) => {
+      const m = e.target.closest("[data-spot-id]");
+      if (m) openDetail(m.dataset.spotId);
+    });
+
+    $("result-list").addEventListener("click", (e) => {
+      const r = e.target.closest("[data-spot-id]");
+      if (r) openDetail(r.dataset.spotId);
+    });
+
+    $("btn-back").addEventListener("click", closeDetail);
+
+    // Hero & photo navigation
+    function stepPhoto(delta) {
+      const s = SPOTS.find((x) => x.id === state.selectedId);
+      if (!s) return;
+      state.photoIndex = (state.photoIndex + delta + s.photos.length) % s.photos.length;
+      renderHero();
+    }
+
+    $("d-prev").addEventListener("click", (e) => { e.stopPropagation(); stepPhoto(-1); });
+    $("d-next").addEventListener("click", (e) => { e.stopPropagation(); stepPhoto(1); });
+    $("hero").addEventListener("click", () => openLightbox(state.photoIndex));
+    $("hero").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLightbox(state.photoIndex); }
+    });
+
+    $("d-grid").addEventListener("click", (e) => {
+      const t = e.target.closest("[data-index]");
+      if (!t) return;
+      state.photoIndex = Number(t.dataset.index);
+      renderHero();
+      openLightbox(state.photoIndex);
+    });
+
+    // Lightbox step
+    $("dialog-body").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-step]");
+      if (!btn) return;
+      const s = SPOTS.find((x) => x.id === state.selectedId);
+      if (!s) return;
+      const delta = Number(btn.dataset.step);
+      state.lbIndex = (state.lbIndex + delta + s.photos.length) % s.photos.length;
+      renderLightbox();
+    });
+
+    // Detail actions (prototype)
+    $("d-fly").addEventListener("click", () => showToast("この場所へ移動（プロトタイプ演出）"));
+    $("d-scan").addEventListener("click", () => showToast("3Dスキャンビューアを起動（本番連携）"));
+    $("d-share").addEventListener("click", () => showToast("リンクをコピーしました（プロトタイプ）"));
+    $("d-save").addEventListener("click", () => showToast("保存しました（プロトタイプ）"));
+
+    // Year slider
+    $("btn-year-all").addEventListener("click", () => {
+      state.yearAll = !state.yearAll;
+      $("btn-year-all").setAttribute("aria-pressed", String(state.yearAll));
+      $("year-label").textContent = state.yearAll ? "すべて" : `${state.year}年`;
+      renderList();
+      renderMarkers();
+    });
+
+    $("year-slider").addEventListener("input", (e) => {
+      state.yearAll = false;
+      state.year = Number(e.target.value);
+      $("btn-year-all").setAttribute("aria-pressed", "false");
+      $("year-label").textContent = `${state.year}年`;
+      renderList();
+      renderMarkers();
+    });
+
+    // Map controls
+    $("btn-layers").addEventListener("click", () => {
+      $("layers-pop").hidden = !$("layers-pop").hidden;
+    });
+    $("seg-geo-3d").addEventListener("click", () => setGeometry("3d"));
+    $("seg-geo-2d").addEventListener("click", () => setGeometry("2d"));
+    $("seg-theme-light").addEventListener("click", () => setTheme("light"));
+    $("seg-theme-dark").addEventListener("click", () => setTheme("dark"));
+
+    $("btn-zoom-in").addEventListener("click", () => showToast("ズームイン（プロトタイプ：演出のみ）"));
+    $("btn-zoom-out").addEventListener("click", () => showToast("ズームアウト（プロトタイプ：演出のみ）"));
+
+    $("btn-home").addEventListener("click", () => {
+      if (state.selectedId) closeDetail();
+      showToast("初期ビューに戻りました");
+    });
+
+    // Top right
+    $("btn-timeline").addEventListener("click", openTimeline);
+    $("btn-about").addEventListener("click", openAbout);
+
+    // Dialog close
+    $("dialog-close").addEventListener("click", closeDialog);
+    $("dialog-scrim").addEventListener("click", (e) => {
+      if (e.target === $("dialog-scrim")) closeDialog();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!$("dialog-scrim").hidden) { closeDialog(); return; }
+      if (!$("layers-pop").hidden) { $("layers-pop").hidden = true; return; }
+      if (state.selectedId) closeDetail();
+    });
+
+    // Click outside layers popover closes it
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".layers-wrap")) $("layers-pop").hidden = true;
+    });
+
+    // =========================================================================
+    // Initial render
+    // =========================================================================
+    renderChips();
+    renderList();
+    renderMarkers();
+    setGeometry("3d");
+    setTheme("light");
+  </script>
+</body>
+</html>

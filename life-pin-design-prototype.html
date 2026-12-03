@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>生活史編ピン デザイン検討</title>
+  <style>
+    :root {
+      --font-ui: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+      --label-1: #1d1d1f;
+      --label-2: rgba(60, 60, 67, 0.72);
+      --label-3: rgba(60, 60, 67, 0.46);
+      --tint: #4a7c72;
+      --glass-bg: rgba(255, 255, 255, 0.74);
+      --glass-stroke: rgba(255, 255, 255, 0.7);
+      --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--label-1);
+      background: #f5f5f7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      padding: 32px 40px 8px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-family: "Shippori Mincho B1", "Yu Mincho", serif;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--label-2);
+      max-width: 760px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 20px;
+      padding: 24px 40px 48px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.06);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      padding: 16px 20px 12px;
+    }
+
+    .card-head h2 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .card-head .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--tint);
+      background: rgba(74, 124, 114, 0.12);
+      border-radius: var(--radius-pill);
+      padding: 2px 8px;
+      margin-bottom: 6px;
+    }
+
+    .card-head p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--label-2);
+    }
+
+    /* 地図っぽい背景 */
+    .map {
+      position: relative;
+      height: 280px;
+      background:
+        linear-gradient(90deg, transparent 49.5%, rgba(255, 255, 255, 0.9) 49.5%, rgba(255, 255, 255, 0.9) 50.5%, transparent 50.5%),
+        linear-gradient(0deg, transparent 59.5%, rgba(255, 255, 255, 0.9) 59.5%, rgba(255, 255, 255, 0.9) 60.5%, transparent 60.5%),
+        linear-gradient(135deg, #e7e9e4 0%, #dfe4df 100%);
+      border-top: 0.5px solid rgba(0, 0, 0, 0.06);
+      border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .map.dark {
+      background:
+        linear-gradient(90deg, transparent 49.5%, rgba(80, 80, 84, 0.9) 49.5%, rgba(80, 80, 84, 0.9) 50.5%, transparent 50.5%),
+        linear-gradient(0deg, transparent 59.5%, rgba(80, 80, 84, 0.9) 59.5%, rgba(80, 80, 84, 0.9) 60.5%, transparent 60.5%),
+        linear-gradient(135deg, #2a2b2e 0%, #222326 100%);
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+    }
+
+    .spot {
+      position: absolute;
+      transform: translate(-50%, -100%);
+    }
+
+    .spot-label {
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translate(-50%, 4px);
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--label-1);
+      background: var(--glass-bg);
+      border: 0.5px solid var(--glass-stroke);
+      border-radius: var(--radius-pill);
+      padding: 2px 8px;
+      box-shadow: var(--glass-shadow);
+    }
+
+    .map.dark .spot-label {
+      color: #f5f5f7;
+      background: rgba(30, 30, 32, 0.72);
+    }
+
+    .caption {
+      padding: 12px 20px 16px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--label-2);
+      margin-top: auto;
+    }
+
+    .caption strong {
+      color: var(--label-1);
+      font-weight: 600;
+    }
+
+    /* ---- 共通: 役割アイコン ---- */
+    .ico {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    /* ---- A. 現状（団子） ---- */
+    .dango {
+      position: relative;
+      width: 40px;
+    }
+
+    .dango .disc {
+      position: absolute;
+      left: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--c);
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      padding: 8px;
+    }
+
+    .dango-stem {
+      position: absolute;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2);
+    }
+
+    /* ---- B. しずく型 ---- */
+    .drop {
+      position: relative;
+      width: 38px;
+      height: 38px;
+    }
+
+    .drop .shape {
+      position: absolute;
+      inset: 0;
+      background: var(--c);
+      border: 2.5px solid #fff;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .drop {
+      margin-bottom: -8px;
+    }
+
+    .drop .ico-wrap {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      width: 22px;
+      height: 22px;
+      z-index: 1;
+    }
+
+    /* ---- C. 角丸カード（記憶編の写真枠と揃える） ---- */
+    .tile {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--c);
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      padding: 8px;
+    }
+
+    .tile-stack {
+      position: relative;
+      width: 40px;
+    }
+
+    .tile-stack .tile {
+      position: absolute;
+      left: 0;
+    }
+
+    /* ---- D. 分割リング（複数役割を1つに） ---- */
+    .pie {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .pie .ico-at {
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      left: 50%;
+      top: 50%;
+      margin: -8.5px 0 0 -8.5px;
+    }
+
+    /* ---- E. ステッカー（大きめアイコン＋影） ---- */
+    .sticker {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--c);
+      border: 3px solid #fff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      padding: 9px;
+    }
+
+    .badge {
+      position: absolute;
+      right: -6px;
+      top: -6px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      background: var(--label-1);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 18px;
+      text-align: center;
+      border: 1.5px solid #fff;
+    }
+
+    /* ---- F. ドット（遠景）→ ホバーで展開 ---- */
+    .dot {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--c);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .dot-open {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 4px;
+      border-radius: var(--radius-pill);
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--label-1);
+    }
+
+    .dot-open .chip {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--c);
+      padding: 4px;
+    }
+
+    .dot-open .chip img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .dot-open .spacer {
+      width: 0;
+    }
+
+    /* 地面の影（ポール型の根元） */
+    .ground {
+      position: absolute;
+      width: 22px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35), transparent 70%);
+      transform: translate(-50%, -4px);
+    }
+
+    .stem-line {
+      position: absolute;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(60, 60, 67, 0.55);
+    }
+
+    .row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>生活史編ピンのデザイン検討</h1>
+    <p>
+      現状の「団子（役割ごとの円を縦に積む）」を基準に、6案を並べました。
+      いずれも役割アイコンと色はスプレッドシートの値をそのまま使っています。
+      左右の列は「1つの役割」と「複数の役割（食べる・呑む・集う）」の見え方の比較です。
+    </p>
+  </header>
+
+  <main class="grid">
+
+    <!-- A: 現状 -->
+    <section class="card">
+      <div class="card-head">
+        <span class="tag">A ・ 現状</span>
+        <h2>団子（円を縦に積む）</h2>
+        <p>役割が増えると縦に長くなり、下の円で上の円が隠れます。どの役割が含まれるかは分かりますが、高さが不揃いで密集しやすい形です。</p>
+      </div>
+      <div class="map">
+        <div class="stage">
+          <div class="spot" style="left:25%; top:72%;">
+            <div class="dango" style="height:40px;">
+              <div class="disc" style="top:0; --c:#d97b59;"><img class="ico" src="assets/icons/食べる.png" alt=""></div>
+            </div>
+          </div>
+          <div class="spot" style="left:72%; top:80%;">
+            <div class="dango" style="height:64px;">
+              <div class="disc" style="top:24px; --c:#c46868;"><img class="ico" src="assets/icons/呑む.png" alt=""></div>
+              <div class="disc" style="top:0; --c:#d97b59;"><img class="ico" src="assets/icons/食べる.png" alt=""></div>
+            </div>
+          </div>
+          <div class="spot" style="left:50%; top:52%;">
+            <div class="dango" style="height:88px;">
+              <div class="disc" style="top:48px; --c:#b876a1;"><img class="ico" src="assets/icons/集う.png" alt=""></div>
+              <div class="disc" style="top:24px; --c:#c46868;"><img class="ico" src="assets/icons/呑む.png" alt=""></div>
+              <div class="disc" style="top:0; --c:#d97b59;"><img class="ico" src="assets/icons/食べる.png" alt=""></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><strong>長所</strong>: 既存と同じで変更がない。 <strong>短所</strong>: 役割が多いほど縦に伸びて隠れやすい。</div>
+    </section>
+
+    <!-- B: しずく -->
+    <section class="card">
+      <div class="card-head">
+        <span class="tag">B ・ しずく型</span>
+        <h2>地図のピン（しずく）</h2>
+        <p>地図で最も一般的な「場所を指す」形です。点の位置が直感的に分かり、役割の数に関係なく同じ大きさで並びます。</p>
+      </div>
+      <div class="map">
+        <div class="stage">
+          <div class="spot" style="left:25%; top:72%;">
+            <div class="drop" style="--c:#d97b59;"><div class="shape"></div><img class="ico-wrap ico" src="assets/icons/食べる.png" alt=""></div>
+          </div>
+          <div class="spot" style="left:72%; top:80%;">
+            <div class="drop" style="--c:#c46868;"><div class="shape"></div><img class="ico-wrap ico" src="assets/icons/呑む.png" alt=""></div>
+          </div>
+          <div class="spot" style="left:50%; top:52%;">
+            <div class="drop" style="--c:#b876a1;"><div class="shape"></div><img class="ico-wrap ico" src="assets/icons/集う.png" alt=""></div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><strong>長所</strong>: 位置が明確で見慣れた形。 <strong>短所</strong>: 複数役割の表現は色の混在や吹き出しが別途必要。</div>
+    </section>
+
+    <!-- C: 角丸カード -->
+    <section class="card">
+      <div class="card-head">
+        <span class="tag">C ・ 角丸タイル</span>
+        <h2>角丸のアイコンタイル</h2>
+        <p>記憶編の写真の角丸枠と形をそろえる案です。二つのモードのデザインが一体に見えます。複数役割は横に並べる（または重ねる）形になります。</p>
+      </div>
+      <div class="map">
+        <div class="stage">
+          <div class="spot" style="left:25%; top:72%;">
+            <div class="tile-stack" style="height:40px;">
+              <div class="tile" style="top:0; --c:#d97b59;"><img class="ico" src="assets/icons/食べる.png" alt=""></div>
+            </div>
+          </div>
+          <div class="spot" style="left:72%; top:80%;">
+            <div class="tile-stack" style="height:40px; width:72px;">
+              <div class="tile" style="top:0; left:0; --c:#d97b59;"><img class="ico" src="assets/icons/食べる.png" alt=""></div>
+              <div class="tile" style="top:0; left:32px; --c:#c46868;"><img class="ico" src="assets/icons/呑む.png" alt=""></div>
+            </div>
+          </div>
+          <div class="spot" style="left:50%; top:52%;">
+            <div class="tile-stack" style="height:40px; width:104px;">
+              <div class="tile" style="top:0; left:0; --c:#d97b59;"><img class="ico" src="assets/icons/食べる.png" alt=""></div>
+              <div class="tile" style="top:0; left:32px; --c:#c46868;"><img class="ico" src="assets/icons/呑む.png" alt=""></div>
+              <div class="tile" style="top:0; left:64px; --c:#b876a1;"><img class="ico" src="assets/icons/集う.png" alt=""></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><strong>長所</strong>: 写真との統一感。 <strong>短所</strong>: 横に広がるため密集部分で重なりやすい。</div>
+    </section>
+
+    <!-- D: 分割リング -->
+    <section class="card">
+      <div class="card-head">
+        <span class="tag">D ・ 分割リング</span>
+        <h2>役割ごとに扇形で分ける</h2>
+        <p>1つの円を役割の数で扇形に分け、それぞれの位置にアイコンを置きます。役割が増えても高さも幅も変わらず、1つのピンにまとまります。</p>
+      </div>
+      <div class="map">
+        <div class="stage" id="pie-stage"></div>
+      </div>
+      <div class="caption"><strong>長所</strong>: 役割数に関係なく同じ大きさ。 <strong>短所</strong>: 扇が細いとアイコンが小さくなる（3〜4役割が上限の目安）。</div>
+    </section>
+
+    <!-- E: ステッカー -->
+    <section class="card">
+      <div class="card-head">
+        <span class="tag">E ・ ステッカー</span>
+        <h2>大きめの円＋件数バッジ</h2>
+        <p>アイコンを大きくし、役割が複数のときは件数を右上に小さく表示します。ピン自体の形は1つで、タップしやすさを重視した案です。</p>
+      </div>
+      <div class="map">
+        <div class="stage">
+          <div class="spot" style="left:25%; top:72%;">
+            <div class="sticker" style="--c:#d97b59;"><img class="ico" src="assets/icons/食べる.png" alt=""></div>
+          </div>
+          <div class="spot" style="left:72%; top:80%;">
+            <div class="sticker" style="--c:#c46868;"><img class="ico" src="assets/icons/呑む.png" alt=""><span class="badge">+2</span></div>
+          </div>
+          <div class="spot" style="left:50%; top:52%;">
+            <div class="sticker" style="--c:#b876a1;"><img class="ico" src="assets/icons/集う.png" alt=""><span class="badge">+1</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><strong>長所</strong>: 視認性とタップ領域が大きい。 <strong>短所</strong>: 役割の内訳はクリックして確認が必要。</div>
+    </section>
+
+    <!-- F: ドット→展開 -->
+    <section class="card">
+      <div class="card-head">
+        <span class="tag">F ・ ドット＋ズーム</span>
+        <h2>遠景は点、近づくと名前つきの札</h2>
+        <p>遠いときは小さな色の点だけ、ズームや近寄った（またはホバーした）ときに役割名とアイコンを出します。密集しても地図が見やすいのが利点です。</p>
+      </div>
+      <div class="map">
+        <div class="stage">
+          <div class="spot" style="left:18%; top:70%; transform:translate(-50%,-50%);">
+            <div class="dot" style="--c:#d97b59;"></div>
+          </div>
+          <div class="spot" style="left:28%; top:58%; transform:translate(-50%,-50%);">
+            <div class="dot" style="--c:#c46868;"></div>
+          </div>
+          <div class="spot" style="left:60%; top:48%; transform:translate(-50%,-50%);">
+            <div class="dot" style="--c:#b876a1;"></div>
+          </div>
+          <div class="spot" style="left:72%; top:70%; transform:translate(-50%,-100%);">
+            <div class="dot-open" style="--c:#d97b59;">
+              <span class="chip"><img src="assets/icons/食べる.png" alt=""></span>食べる
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><strong>長所</strong>: 地図全体が見やすい。 <strong>短所</strong>: 近距離でないと役割が分からない。</div>
+    </section>
+
+    <!-- G: 暗い地図上で -->
+    <section class="card">
+      <div class="card-head">
+        <span class="tag">B ・ しずく型（暗い地図）</span>
+        <h2>暗い地図の上で見たとき</h2>
+        <p>Google 3D の夜間風の背景での見え方です。白い縁と影が効いて、明るい色でも沈まないかを確認します。</p>
+      </div>
+      <div class="map dark">
+        <div class="stage">
+          <div class="spot" style="left:25%; top:72%;">
+            <div class="drop" style="--c:#d97b59;"><div class="shape"></div><img class="ico-wrap ico" src="assets/icons/食べる.png" alt=""></div>
+          </div>
+          <div class="spot" style="left:72%; top:80%;">
+            <div class="drop" style="--c:#4b98bd;"><div class="shape"></div><img class="ico-wrap ico" src="assets/icons/移動する.png" alt=""></div>
+          </div>
+          <div class="spot" style="left:50%; top:52%;">
+            <div class="drop" style="--c:#96bd68;"><div class="shape"></div><img class="ico-wrap ico" src="assets/icons/治す.png" alt=""></div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><strong>確認点</strong>: 明るい色は暗い背景でも沈まない。 <strong>注意</strong>: 白縁が強すぎると周囲の建物から浮くため、縁を細くする余地あり。</div>
+    </section>
+
+  </main>
+
+  <script>
+    // D: 分割リングを生成（役割数に応じて扇形に分割）
+    (function () {
+      const stage = document.getElementById("pie-stage");
+      const cases = [
+        { x: 25, y: 72, roles: [{ c: "#d97b59", i: "食べる" }] },
+        { x: 72, y: 80, roles: [{ c: "#c46868", i: "呑む" }, { c: "#d97b59", i: "食べる" }] },
+        { x: 50, y: 52, roles: [{ c: "#b876a1", i: "集う" }, { c: "#c46868", i: "呑む" }, { c: "#d97b59", i: "食べる" }] }
+      ];
+      cases.forEach(function (item) {
+        const spot = document.createElement("div");
+        spot.className = "spot";
+        spot.style.left = item.x + "%";
+        spot.style.top = item.y + "%";
+        const pie = document.createElement("div");
+        pie.className = "pie";
+        const n = item.roles.length;
+        if (n === 1) {
+          pie.style.background = item.roles[0].c;
+        } else {
+          const step = 360 / n;
+          const stops = item.roles.map(function (r, k) {
+            const from = k * step;
+            const to = (k + 1) * step;
+            return r.c + " " + from + "deg " + to + "deg";
+          });
+          pie.style.background = "conic-gradient(" + stops.join(", ") + ")";
+        }
+        item.roles.forEach(function (r, k) {
+          const img = document.createElement("img");
+          img.className = "ico-at";
+          img.src = "assets/icons/" + r.i + ".png";
+          img.alt = "";
+          const angle = (k + 0.5) * (360 / n) - 90;
+          const rad = (angle * Math.PI) / 180;
+          const radius = n === 1 ? 0 : 14;
+          img.style.transform = "translate(" + Math.cos(rad) * radius + "px, " + Math.sin(rad) * radius + "px)";
+          pie.appendChild(img);
+        });
+        spot.appendChild(pie);
+        stage.appendChild(spot);
+      });
+    })();
+  </script>
+</body>
+</html>

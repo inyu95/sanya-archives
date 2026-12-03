@@ -1,6 +1,7 @@
 import { dom } from "./config/dom.js";
 import { state } from "./state.js";
 import { flyToPin } from "./pins/pins.js";
+import { setPinHighlight, clearPinHighlight } from "./pins/pin-highlight.js";
 import { clearPointCloud, clearPointCloudPreview, loadPointCloudPreview } from "./pointcloud/viewer.js";
 import { renderSpotLinks, renderSpotYouTubePreviews } from "./ui/spot-links.js";
 import {
@@ -479,6 +480,7 @@ export function showPinInfo(entity) {
   const roles = props.role.getValue() || [];
 
   state.selectedPinEntity = entity;
+  setPinHighlight(entity);
   if (dom.infoName) dom.infoName.textContent = entity.name || "ピン";
   showGallery(imageList);
   setInfoField(dom.textView, props.text.getValue());
@@ -550,6 +552,7 @@ export function resetCameraZoomState() {
 export function hidePinInfo() {
   detachInfoPanelClickGuard();
   state.selectedPinEntity = null;
+  clearPinHighlight();
   galleryImages = [];
   galleryIndex = 0;
   closePhotoLightbox();

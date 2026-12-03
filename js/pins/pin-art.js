@@ -1,7 +1,6 @@
 import {
   PIN_CIRCLE_SIZE,
   PIN_RENDER_SCALE,
-  PIN_DANGO_SPACING,
   PIN_STEM_PIXEL_HEIGHT,
   PIN_STEM_COLOR,
   PIN_STEM_ALPHA
@@ -10,26 +9,35 @@ import {
 const DEFAULT_PIN_BORDER_COLOR = "#ffffff";
 const PIN_WHITE_BORDER_WIDTH = 2;
 /** 描画方式変更時にキャッシュを無効化する */
-const PIN_ART_CACHE_VERSION = "dango-hires-v1";
+const PIN_ART_CACHE_VERSION = "collapsed-count-v1";
 /** 白縁の内側とアイコンとの余白（px） */
 const PIN_ICON_PADDING = 6;
 const PIN_NO_COLOR_FILL = "#9a9a9a";
 
-function getDangoHeight(layerCount) {
-  if (layerCount <= 1) return PIN_CIRCLE_SIZE;
-  return PIN_CIRCLE_SIZE + (layerCount - 1) * PIN_DANGO_SPACING;
+/** 役割が複数あってもお団子にせず、1つの円にまとめる（高さは常に1円分） */
+function getDangoHeight() {
+  return PIN_CIRCLE_SIZE;
 }
 
-function getDangoPositions(layerCount, clusterHeight) {
-  const positions = [];
-  const cx = PIN_CIRCLE_SIZE / 2;
-  for (let i = 0; i < layerCount; i++) {
-    positions.push({
-      x: cx,
-      y: clusterHeight - PIN_CIRCLE_SIZE / 2 - i * PIN_DANGO_SPACING
-    });
-  }
-  return positions;
+/** 右上に役割数のバッジを描く（円の縁に重なる位置） */
+function drawCountBadge(ctx, cx, cy, count) {
+  const outerR = PIN_CIRCLE_SIZE / 2 - 1;
+  const badgeR = 6.2;
+  const bx = cx + outerR * 0.6;
+  const by = cy - outerR * 0.6;
+  ctx.beginPath();
+  ctx.arc(bx, by, badgeR + 1.3, 0, Math.PI * 2);
+  ctx.fillStyle = DEFAULT_PIN_BORDER_COLOR;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+  ctx.fillStyle = "#1d1d1f";
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 9px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(count > 9 ? "9+" : String(count), bx, by + 0.4);
 }
 
 function drawPinCircleContent(ctx, cx, cy, size, drawCircleContent, fillColor) {
@@ -125,24 +133,25 @@ function loadLayerImages(layers, callback) {
   });
 }
 
+/** 役割が複数のときは先頭の役割の円にまとめ、右上に件数を出す */
 function drawDangoLayers(ctx, clusterHeight, name, normalized, images) {
-  const positions = getDangoPositions(normalized.length, clusterHeight);
+  const cx = PIN_CIRCLE_SIZE / 2;
+  const cy = clusterHeight - PIN_CIRCLE_SIZE / 2;
+  const layer = normalized[0];
+  const img = images[0];
+  const fallbackLabel = layer.label || name;
 
-  // 下の丸から描き、塗り＋白縁を一体にする。手前の丸の白縁が奥の塗りを切る
-  for (let i = 0; i < normalized.length; i++) {
-    const layer = normalized[i];
-    const pos = positions[i];
-    const fallbackLabel = layer.label || name;
+  drawPinCircleContent(ctx, cx, cy, PIN_CIRCLE_SIZE, function (c, drawCx, drawCy, innerR) {
+    if (img) {
+      drawImageContent(c, drawCx, drawCy, innerR, img);
+    } else {
+      drawInitialContent(c, drawCx, drawCy, innerR, fallbackLabel);
+    }
+  }, layer.borderColor);
+  drawPinWhiteRing(ctx, cx, cy, PIN_CIRCLE_SIZE);
 
-    drawPinCircleContent(ctx, pos.x, pos.y, PIN_CIRCLE_SIZE, function (c, drawCx, drawCy, innerR) {
-      const img = images[i];
-      if (img) {
-        drawImageContent(c, drawCx, drawCy, innerR, img);
-      } else {
-        drawInitialContent(c, drawCx, drawCy, innerR, fallbackLabel);
-      }
-    }, layer.borderColor);
-    drawPinWhiteRing(ctx, pos.x, pos.y, PIN_CIRCLE_SIZE);
+  if (normalized.length > 1) {
+    drawCountBadge(ctx, cx, cy, normalized.length);
   }
 }
 

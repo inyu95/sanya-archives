@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" data-mode="life" data-geometry="3d">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>山谷アーカイブ — Apple HIG UI試作品</title>
+  <style>
+    /* ==========================================================================
+       Apple Human Interface Guidelines (HIG) Design Tokens
+       - Deference: 地図と記録を主役にし、UIは半透明マテリアルで控えめに浮遊
+       - Clarity: SF Pro / ヒラギノベースの明快な階層と44pt基準の操作領域
+       - Depth: 4段階のエレベーション（地図 → フローティングUI → シート → モーダル）
+       ========================================================================== */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+      --r-xs: 8px;
+      --r-sm: 12px;
+      --r-md: 16px;
+      --r-lg: 22px;
+      --r-xl: 28px;
+      --r-pill: 9999px;
+
+      /* Light Appearance (Apple Maps / Liquid Glass inspired) */
+      --material-regular: rgba(250, 250, 252, 0.78);
+      --material-thick: rgba(255, 255, 255, 0.88);
+      --material-thin: rgba(255, 255, 255, 0.62);
+      --material-control: rgba(255, 255, 255, 0.84);
+      --material-hover: rgba(0, 0, 0, 0.055);
+      --material-active: rgba(0, 0, 0, 0.09);
+
+      --stroke-glass: rgba(255, 255, 255, 0.72);
+      --stroke-subtle: rgba(0, 0, 0, 0.08);
+      --separator: rgba(60, 60, 67, 0.14);
+
+      --label-primary: #1d1d1f;
+      --label-secondary: rgba(29, 29, 31, 0.68);
+      --label-tertiary: rgba(29, 29, 31, 0.44);
+
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, 0.12);
+      --accent-ink: #ffffff;
+
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06), inset 0 0.5px 0 var(--stroke-glass);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.22), 0 4px 16px rgba(0, 0, 0, 0.08), inset 0 0.5px 0 var(--stroke-glass);
+
+      --blur-regular: blur(22px) saturate(180%);
+      --blur-thick: blur(32px) saturate(190%);
+    }
+
+    /* Dark Appearance (記憶編 / 没入モード向け) */
+    [data-theme="dark"] {
+      --material-regular: rgba(28, 28, 30, 0.76);
+      --material-thick: rgba(34, 34, 38, 0.88);
+      --material-thin: rgba(28, 28, 30, 0.58);
+      --material-control: rgba(44, 44, 48, 0.86);
+      --material-hover: rgba(255, 255, 255, 0.09);
+      --material-active: rgba(255, 255, 255, 0.15);
+
+      --stroke-glass: rgba(255, 255, 255, 0.14);
+      --stroke-subtle: rgba(255, 255, 255, 0.1);
+      --separator: rgba(255, 255, 255, 0.13);
+
+      --label-primary: #f5f5f7;
+      --label-secondary: rgba(245, 245, 247, 0.72);
+      --label-tertiary: rgba(245, 245, 247, 0.45);
+
+      --accent: #0a84ff;
+      --accent-soft: rgba(10, 132, 255, 0.2);
+      --accent-ink: #ffffff;
+
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+      --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.24), inset 0 0.5px 0 var(--stroke-glass);
+      --shadow-lg: 0 28px 68px rgba(0, 0, 0, 0.58), 0 6px 20px rgba(0, 0, 0, 0.34), inset 0 0.5px 0 var(--stroke-glass);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: var(--label-primary);
+      background: #141518;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       Layer 0: Simulated 3D/2D Map Canvas (San'ya Area)
+       ========================================================================== */
+    .map-stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #cfc8bc;
+      transition: filter 0.6s var(--ease-spring), background 0.6s var(--ease-spring);
+    }
+
+    [data-mode="memory"] .map-stage {
+      filter: brightness(0.66) saturate(0.75);
+    }
+
+    .map-canvas {
+      position: absolute;
+      inset: -12%;
+      background-image:
+        radial-gradient(circle at 52% 48%, rgba(255, 250, 240, 0.25), transparent 55%),
+        linear-gradient(115deg, rgba(160, 152, 138, 0.22) 1px, transparent 1px),
+        linear-gradient(25deg, rgba(160, 152, 138, 0.18) 1px, transparent 1px),
+        linear-gradient(135deg, #d8d1c5 0%, #c8c1b4 45%, #bfb7a8 100%);
+      background-size: 100% 100%, 64px 64px, 64px 64px, 100% 100%;
+      transform-origin: center center;
+      transform: perspective(1200px) rotateX(24deg) scale(1.06);
+      transition: transform 0.7s var(--ease-spring);
+    }
+
+    [data-geometry="2d"] .map-canvas {
+      transform: perspective(1200px) rotateX(0deg) scale(1);
+    }
+
+    /* Stylized Roads (Meiji-dori / Yoshino-dori / Namidabashi) */
+    .map-road {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.52);
+      box-shadow: 0 0 0 1px rgba(130, 122, 110, 0.18);
+      pointer-events: none;
+    }
+    .road-meiji {
+      width: 140%;
+      height: 18px;
+      top: 46%;
+      left: -20%;
+      transform: rotate(-14deg);
+    }
+    .road-yoshino {
+      width: 16px;
+      height: 140%;
+      top: -20%;
+      left: 52%;
+      transform: rotate(12deg);
+    }
+    .road-iroha {
+      width: 34%;
+      height: 10px;
+      top: 58%;
+      left: 28%;
+      transform: rotate(-14deg);
+      background: rgba(255, 248, 232, 0.6);
+    }
+
+    /* Place Labels */
+    .place-label {
+      position: absolute;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: rgba(45, 42, 38, 0.72);
+      text-shadow: 0 1px 4px rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Map Pins */
+    .pins-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .map-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.28s var(--ease-spring), opacity 0.28s var(--ease-standard);
+    }
+
+    .map-pin:hover {
+      transform: translate(-50%, -108%) scale(1.08);
+      z-index: 25;
+    }
+
+    .map-pin.selected {
+      transform: translate(-50%, -112%) scale(1.14);
+      z-index: 30;
+    }
+
+    .map-pin.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -85%) scale(0.75);
+    }
+
+    .pin-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: box-shadow 0.25s var(--ease-spring), border-color 0.25s;
+    }
+
+    .map-pin.selected .pin-badge {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.28), 0 10px 24px rgba(0, 0, 0, 0.32);
+    }
+
+    .pin-badge img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    /* Memory mode photo pin */
+    .pin-photo-frame {
+      width: 68px;
+      height: 50px;
+      border-radius: 10px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+      background: #222;
+    }
+
+    .map-pin.selected .pin-photo-frame {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.34), 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .pin-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pin-stem {
+      width: 2px;
+      height: 16px;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.95), rgba(255,255,255,0.2));
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    .pin-label {
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      background: rgba(29, 29, 31, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    /* ==========================================================================
+       Layer 1: Floating Glass Controls (HIG Material System)
+       ========================================================================== */
+    .glass {
+      background: var(--material-regular);
+      backdrop-filter: var(--blur-regular);
+      -webkit-backdrop-filter: var(--blur-regular);
+      border: 0.5px solid var(--stroke-subtle);
+      box-shadow: var(--shadow-md);
+    }
+
+    .glass-thick {
+      background: var(--material-thick);
+      backdrop-filter: var(--blur-thick);
+      -webkit-backdrop-filter: var(--blur-thick);
+      border: 0.5px solid var(--stroke-subtle);
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* Top Center: Segmented Controls (Mode + Geometry) */
+    .top-center-dock {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--r-pill);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--label-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      transition: background 0.2s var(--ease-spring), color 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--label-primary);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--material-control);
+      color: var(--label-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Top Right: Utility Cluster */
+    .top-right-dock {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-cluster {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--r-pill);
+      gap: 2px;
+    }
+
+    .glass-btn {
+      border: 0;
+      background: transparent;
+      color: var(--label-primary);
+      height: 34px;
+      min-width: 34px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s var(--ease-standard), transform 0.15s var(--ease-spring);
+    }
+
+    .glass-btn--icon {
+      padding: 0;
+      width: 34px;
+    }
+
+    .glass-btn:hover {
+      background: var(--material-hover);
+    }
+
+    .glass-btn:active {
+      background: var(--material-active);
+      transform: scale(0.96);
+    }
+
+    .glass-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       Left Floating Sidebar: Unified Search, Filter & Archive List (Apple Maps style)
+       ========================================================================== */
+    .left-sidebar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 320px;
+      max-height: calc(100vh - 108px);
+      z-index: 45;
+      border-radius: var(--r-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 0.3s var(--ease-spring), max-height 0.35s var(--ease-spring);
+    }
+
+    .sidebar-header {
+      padding: 12px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .brand-title-btn {
+      border: 0;
+      background: none;
+      padding: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--label-primary);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--label-tertiary);
+      letter-spacing: 0.03em;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      width: 15px;
+      height: 15px;
+      color: var(--label-tertiary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 34px 0 33px;
+      border-radius: var(--r-sm);
+      border: 0.5px solid var(--stroke-subtle);
+      background: var(--material-hover);
+      font-size: 13.5px;
+      color: var(--label-primary);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .search-input::placeholder {
+      color: var(--label-tertiary);
+    }
+
+    .search-input:focus {
+      background: var(--material-control);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--label-tertiary);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    /* Sidebar Sub-tabs: フィルター / 一覧 */
+    .sidebar-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--r-sm);
+      background: var(--material-hover);
+    }
+
+    .sidebar-tab {
+      border: 0;
+      background: transparent;
+      height: 28px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--label-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    }
+
+    .sidebar-tab[aria-selected="true"] {
+      background: var(--material-control);
+      color: var(--label-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .count-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: var(--r-pill);
+      background: var(--material-hover);
+      color: var(--label-secondary);
+    }
+
+    .sidebar-body {
+      overflow-y: auto;
+      padding: 0 12px 12px;
+      border-top: 0.5px solid var(--separator);
+    }
+
+    .sidebar-body.collapsed {
+      display: none;
+    }
+
+    .filter-section {
+      padding-top: 12px;
+    }
+
+    .filter-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--label-tertiary);
+    }
+
+    .text-action {
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .text-action:hover {
+      background: var(--accent-soft);
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 0.5px solid var(--stroke-subtle);
+      background: var(--material-thin);
+      color: var(--label-primary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s var(--ease-spring);
+    }
+
+    .chip:hover {
+      background: var(--material-control);
+    }
+
+    .chip[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .chip img {
+      width: 14px;
+      height: 14px;
+      object-fit: contain;
+    }
+
+    /* Archive List inside Sidebar */
+    .spot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 10px;
+    }
+
+    .spot-row {
+      border: 0;
+      background: transparent;
+      width: 100%;
+      padding: 8px;
+      border-radius: var(--r-sm);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .spot-row:hover {
+      background: var(--material-hover);
+    }
+
+    .spot-row.active {
+      background: var(--accent-soft);
+    }
+
+    .spot-row-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--material-hover);
+      flex-shrink: 0;
+    }
+
+    .spot-row-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .spot-row-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--label-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spot-row-meta {
+      font-size: 11.5px;
+      color: var(--label-secondary);
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       Layer 2: Right Inspector Sheet (Spot Detail)
+       ========================================================================== */
+    .inspector-sheet {
+      position: fixed;
+      top: 64px;
+      right: 16px;
+      bottom: 84px;
+      width: 376px;
+      z-index: 50;
+      border-radius: var(--r-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.42s var(--ease-spring), opacity 0.28s var(--ease-standard);
+    }
+
+    .inspector-sheet.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .inspector-header {
+      padding: 16px 16px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 0.5px solid var(--separator);
+    }
+
+    .inspector-title-wrap {
+      min-width: 0;
+    }
+
+    .inspector-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+      margin-bottom: 2px;
+    }
+
+    .inspector-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .inspector-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .circle-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--material-hover);
+      color: var(--label-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .circle-btn:hover {
+      background: var(--material-active);
+      color: var(--label-primary);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Photo Gallery inside Inspector */
+    .gallery-card {
+      position: relative;
+      border-radius: var(--r-md);
+      overflow: hidden;
+      background: #111;
+      aspect-ratio: 16 / 10;
+      cursor: zoom-in;
+    }
+
+    .gallery-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s var(--ease-spring);
+    }
+
+    .gallery-card:hover img {
+      transform: scale(1.03);
+    }
+
+    .gallery-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .gallery-nav.prev { left: 10px; }
+    .gallery-nav.next { right: 10px; }
+
+    .gallery-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .gallery-caption {
+      margin: -8px 2px 0;
+      font-size: 12px;
+      color: var(--label-secondary);
+      line-height: 1.5;
+    }
+
+    .inspector-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.72;
+      color: var(--label-primary);
+    }
+
+    /* HIG Grouped Inset List (Metadata) */
+    .meta-group {
+      border-radius: var(--r-md);
+      background: var(--material-hover);
+      overflow: hidden;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+
+    .meta-row + .meta-row {
+      border-top: 0.5px solid var(--separator);
+    }
+
+    .meta-key {
+      color: var(--label-secondary);
+      flex-shrink: 0;
+    }
+
+    .meta-val {
+      font-weight: 500;
+      color: var(--label-primary);
+      text-align: right;
+    }
+
+    /* 3D Scan Action Card */
+    .scan-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: var(--r-md);
+      background: var(--accent-soft);
+      border: 0.5px solid rgba(0, 122, 255, 0.22);
+      cursor: pointer;
+      transition: transform 0.2s var(--ease-spring);
+    }
+
+    .scan-card:hover {
+      transform: translateY(-1px);
+    }
+
+    .scan-card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .scan-card-sub {
+      font-size: 11.5px;
+      color: var(--label-secondary);
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       Bottom Center: Compact Timeline Scrubber Pill
+       ========================================================================== */
+    .timeline-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(560px, calc(100vw - 32px));
+      padding: 8px 14px;
+      border-radius: var(--r-pill);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timeline-toggle {
+      border: 0;
+      background: var(--material-hover);
+      color: var(--label-primary);
+      font-size: 12px;
+      font-weight: 600;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .timeline-toggle[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .timeline-slider-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .timeline-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .timeline-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--label-tertiary);
+      font-variant-numeric: tabular-nums;
+      padding: 0 2px;
+    }
+
+    .timeline-year-badge {
+      min-width: 56px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--label-primary);
+    }
+
+    /* ==========================================================================
+       Layer 3: Splash Screen & Modals
+       ========================================================================== */
+    .splash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        linear-gradient(180deg, rgba(16, 16, 18, 0.42) 0%, rgba(16, 16, 18, 0.72) 100%),
+        url("assets/photos/泪橋/1960年代の泪橋交差点（提供：ほていや）.jpg") center / cover no-repeat;
+      transition: opacity 0.45s var(--ease-spring), visibility 0.45s;
+    }
+
+    .splash-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-card {
+      width: min(560px, 100%);
+      padding: 36px 32px 28px;
+      border-radius: var(--r-xl);
+      background: rgba(24, 24, 28, 0.68);
+      backdrop-filter: blur(36px) saturate(160%);
+      -webkit-backdrop-filter: blur(36px) saturate(160%);
+      border: 0.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.52);
+      color: #f5f5f7;
+      text-align: center;
+    }
+
+    .splash-en {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(245, 245, 247, 0.64);
+    }
+
+    .splash-title {
+      margin: 8px 0 4px;
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 5vw, 38px);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+    }
+
+    .splash-tagline {
+      margin: 0 0 28px;
+      font-size: 14px;
+      color: rgba(245, 245, 247, 0.76);
+      letter-spacing: 0.08em;
+    }
+
+    .splash-modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .splash-mode-card {
+      border: 0.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: var(--r-md);
+      padding: 18px 16px;
+      text-align: left;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.22s var(--ease-spring), border-color 0.2s;
+    }
+
+    .splash-mode-card:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.36);
+      transform: translateY(-2px);
+    }
+
+    .splash-mode-name {
+      display: block;
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .splash-mode-desc {
+      display: block;
+      font-size: 12px;
+      line-height: 1.55;
+      color: rgba(245, 245, 247, 0.74);
+    }
+
+    .splash-secondary {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .splash-link-btn {
+      border: 0;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(245, 245, 247, 0.88);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+
+    .splash-link-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .splash-credit {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      margin: 0;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    /* Generic Modal Sheet (About / Photo Lightbox / Timeline) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s, visibility 0.25s;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-dialog {
+      width: min(680px, 100%);
+      max-height: 86vh;
+      border-radius: var(--r-xl);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transform: scale(0.96);
+      transition: transform 0.3s var(--ease-spring);
+    }
+
+    .modal-backdrop.open .modal-dialog {
+      transform: scale(1);
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 0.5px solid var(--separator);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .modal-content {
+      padding: 20px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--label-primary);
+    }
+
+    .lightbox-img {
+      width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      border-radius: var(--r-md);
+      background: #000;
+      display: block;
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 130;
+      padding: 8px 16px;
+      border-radius: var(--r-pill);
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.26s var(--ease-spring);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .left-sidebar {
+        width: 280px;
+      }
+      .inspector-sheet {
+        width: calc(100vw - 32px);
+        top: auto;
+        bottom: 80px;
+        height: 54vh;
+        transform: translateY(calc(100% + 96px));
+      }
+      .inspector-sheet.open {
+        transform: translateY(0);
+      }
+      .splash-modes {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Layer 0: Simulated 3D/2D Map Canvas -->
+  <div class="map-stage" aria-label="山谷エリア地図（プロトタイプ）">
+    <div class="map-canvas">
+      <div class="map-road road-meiji"></div>
+      <div class="map-road road-yoshino"></div>
+      <div class="map-road road-iroha"></div>
+      <span class="place-label" style="top: 43%; left: 53%;">泪橋交差点</span>
+      <span class="place-label" style="top: 56%; left: 32%;">いろは会商店街</span>
+      <span class="place-label" style="top: 32%; left: 40%;">南千住</span>
+      <span class="place-label" style="top: 64%; left: 56%;">日本堤</span>
+      <span class="place-label" style="top: 49%; left: 66%;">清川</span>
+    </div>
+  </div>
+
+  <!-- Map Pins Layer -->
+  <div id="pins-layer" class="pins-layer"></div>
+
+  <!-- Top Center: Mode & 3D/2D Segmented Controls -->
+  <div class="top-center-dock">
+    <div class="segmented glass" role="group" aria-label="モード切替">
+      <button class="seg-btn" id="btn-mode-life" type="button" aria-pressed="true">生活史編</button>
+      <button class="seg-btn" id="btn-mode-memory" type="button" aria-pressed="false">記憶編</button>
+    </div>
+    <div class="segmented glass" role="group" aria-label="地図表示切替">
+      <button class="seg-btn" id="btn-geo-3d" type="button" aria-pressed="true">3D</button>
+      <button class="seg-btn" id="btn-geo-2d" type="button" aria-pressed="false">2D</button>
+    </div>
+  </div>
+
+  <!-- Top Right: Utility Cluster -->
+  <div class="top-right-dock">
+    <div class="icon-cluster glass">
+      <button class="glass-btn glass-btn--icon" id="btn-home" type="button" title="初期ビューに戻る" aria-label="初期ビューに戻る">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
+      </button>
+      <button class="glass-btn" id="btn-timeline" type="button" title="年表を表示">年表</button>
+      <button class="glass-btn" id="btn-about" type="button" title="山谷アーカイブについて">概要</button>
+      <button class="glass-btn glass-btn--icon" id="btn-theme" type="button" title="ライト/ダーク外観切替" aria-label="外観モード切替">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Left Floating Sidebar: Unified Search, Filter & Archive List -->
+  <aside class="left-sidebar glass" aria-label="検索とアーカイブ一覧">
+    <div class="sidebar-header">
+      <div class="brand-row">
+        <button class="brand-title-btn" id="btn-reopen-splash" type="button" title="起動画面を表示">
+          <span class="brand-title">山谷アーカイブ</span>
+          <span class="brand-sub">San'ya Archives</span>
+        </button>
+        <button class="circle-btn" id="btn-sidebar-collapse" type="button" aria-label="パネルを折りたたむ" title="折りたたむ">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search-input" class="search-input" type="search" placeholder="場所・キーワードで検索" autocomplete="off">
+        <button id="search-clear" class="search-clear" type="button" aria-label="検索をクリア">×</button>
+      </div>
+
+      <div class="sidebar-tabs" role="tablist">
+        <button class="sidebar-tab" id="tab-filter" role="tab" aria-selected="true" type="button">
+          フィルター
+        </button>
+        <button class="sidebar-tab" id="tab-list" role="tab" aria-selected="false" type="button">
+          一覧 <span id="spot-count" class="count-pill">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="sidebar-body" class="sidebar-body">
+      <!-- Filter Pane -->
+      <div id="pane-filter">
+        <div class="filter-section">
+          <div class="filter-section-head">
+            <span class="filter-label">生活行為</span>
+            <button id="btn-filter-clear" class="text-action" type="button">クリア</button>
+          </div>
+          <div id="role-chips" class="chip-group"></div>
+        </div>
+        <div class="filter-section">
+          <div class="filter-section-head">
+            <span class="filter-label">カテゴリ</span>
+          </div>
+          <div id="category-chips" class="chip-group"></div>
+        </div>
+      </div>
+
+      <!-- List Pane -->
+      <div id="pane-list" hidden>
+        <div id="spot-list" class="spot-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Layer 2: Right Inspector Sheet (Spot Detail) -->
+  <section id="inspector-sheet" class="inspector-sheet glass-thick" aria-label="スポット詳細" aria-hidden="true">
+    <div class="inspector-header">
+      <div class="inspector-title-wrap">
+        <div id="ins-kicker" class="inspector-kicker"></div>
+        <h2 id="ins-title" class="inspector-title"></h2>
+      </div>
+      <div class="inspector-actions">
+        <button id="ins-fly" class="circle-btn" type="button" title="この場所にフォーカス" aria-label="この場所にフォーカス">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+        </button>
+        <button id="ins-close" class="circle-btn" type="button" title="閉じる" aria-label="閉じる">✕</button>
+      </div>
+    </div>
+    <div class="inspector-body">
+      <div id="ins-gallery" class="gallery-card" role="button" tabindex="0" aria-label="写真を拡大表示">
+        <img id="ins-photo" src="" alt="">
+        <button id="ins-prev" class="gallery-nav prev" type="button" aria-label="前の写真">‹</button>
+        <button id="ins-next" class="gallery-nav next" type="button" aria-label="次の写真">›</button>
+        <span id="ins-counter" class="gallery-badge">1 / 1</span>
+      </div>
+      <p id="ins-caption" class="gallery-caption"></p>
+
+      <p id="ins-desc" class="inspector-desc"></p>
+
+      <div id="ins-scan-card" class="scan-card" hidden>
+        <div>
+          <div class="scan-card-title">3Dスキャン（点群データ）を見る</div>
+          <div class="scan-card-sub">建物の空間記録を立体で閲覧できます</div>
+        </div>
+        <span style="font-size:18px; color:var(--accent);">→</span>
+      </div>
+
+      <div class="meta-group">
+        <div class="meta-row">
+          <span class="meta-key">カテゴリ</span>
+          <span id="ins-category" class="meta-val"></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-key">生活行為</span>
+          <span id="ins-role" class="meta-val"></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-key">開業 / 閉業</span>
+          <span id="ins-years" class="meta-val"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Center: Timeline Scrubber Pill -->
+  <div class="timeline-dock glass" role="region" aria-label="年代フィルター">
+    <button id="btn-year-all" class="timeline-toggle" type="button" aria-pressed="true">全年代</button>
+    <div class="timeline-slider-wrap">
+      <input id="year-slider" class="timeline-slider" type="range" min="1930" max="2026" value="2026" step="1" aria-label="年代スライダー">
+      <div class="timeline-ticks">
+        <span>1930</span><span>1955</span><span>1980</span><span>2005</span><span>2026</span>
+      </div>
+    </div>
+    <span id="year-label" class="timeline-year-badge">すべて</span>
+  </div>
+
+  <!-- Layer 3: Splash Screen -->
+  <div id="splash" class="splash-overlay">
+    <div class="splash-card">
+      <p class="splash-en">San'ya Archives</p>
+      <h1 class="splash-title">山谷アーカイブ</h1>
+      <p class="splash-tagline">－都市周縁の生活史－</p>
+
+      <div class="splash-modes">
+        <button class="splash-mode-card" id="splash-life" type="button">
+          <span class="splash-mode-name">生活史編</span>
+          <span class="splash-mode-desc">山谷地域の生活の記録をたどる（生活行為、3Dスキャン、インタビュー他）</span>
+        </button>
+        <button class="splash-mode-card" id="splash-memory" type="button">
+          <span class="splash-mode-name">記憶編</span>
+          <span class="splash-mode-desc">山谷地域の過去と現代の風景を重ねて見る（過去写真アーカイブ）</span>
+        </button>
+      </div>
+
+      <div class="splash-secondary">
+        <button class="splash-link-btn" id="splash-about" type="button">山谷アーカイブについて</button>
+        <button class="splash-link-btn" id="splash-timeline" type="button">年表を見る</button>
+      </div>
+    </div>
+    <p class="splash-credit">背景：1960年代の泪橋交差点（提供：ほていや）</p>
+  </div>
+
+  <!-- Modal: About / Timeline / Photo Lightbox -->
+  <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog glass-thick" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title">モーダル</h2>
+        <button id="modal-close" class="circle-btn" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div id="modal-content" class="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast glass-thick" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // Sample Data (using actual local assets from sanya-archives)
+    // =========================================================================
+    const SPOTS = [
+      {
+        id: "namidabashi",
+        name: "泪橋交差点",
+        category: "ランドマーク",
+        role: "移動する",
+        icon: "assets/icons/移動する.png",
+        openYear: 1930,
+        closeYear: 2026,
+        x: 53,
+        y: 48,
+        hasScan: false,
+        desc: "明治通りと吉野通りが交差する山谷地域の象徴的な交差点。かつて思川に架かっていた橋の名に由来し、高度経済成長期には多くの労働者や商店街の往来で賑わった。",
+        photos: [
+          {
+            src: "assets/photos/泪橋/1960年代の泪橋交差点（提供：ほていや）.jpg",
+            caption: "1960年代の泪橋交差点（提供：ほていや）"
+          }
+        ]
+      },
+      {
+        id: "hoteiya",
+        name: "ほていや",
+        category: "簡易宿泊所",
+        role: "寝る",
+        icon: "assets/icons/寝る.png",
+        openYear: 1948,
+        closeYear: 2026,
+        x: 47,
+        y: 39,
+        hasScan: true,
+        desc: "戦後の空襲で焼失した簡易旅館を再建して始まった宿泊所。現在は国内外の旅行者も受け入れる宿泊施設として、山谷の記憶と写真を大切に保存・提供している。",
+        photos: [
+          {
+            src: "assets/photos/ほていや/空襲で焼失した簡易旅館を裏の３メートル道路側に再建した時の『ほていや』(提供：ほていや).jpg",
+            caption: "空襲後に再建された当時の「ほていや」（提供：ほていや）"
+          }
+        ]
+      },
+      {
+        id: "asahi",
+        name: "あさひ食堂",
+        category: "飲食店",
+        role: "食べる",
+        icon: "assets/icons/食べる.png",
+        openYear: 1955,
+        closeYear: 2016,
+        x: 38,
+        y: 55,
+        hasScan: false,
+        desc: "いろは会商店街近くで長く親しまれた大衆食堂。早朝から労働者や地域住民の胃袋を支え、手作りの惣菜が並ぶ温かな空間だった。",
+        photos: [
+          {
+            src: "assets/photos/あさひ食堂/20140618134838010.jpg",
+            caption: "営業当時のあさひ食堂 外観（2014年）"
+          },
+          {
+            src: "assets/photos/あさひ食堂/20140618135025392.jpg",
+            caption: "店内の風景（2014年）"
+          }
+        ]
+      },
+      {
+        id: "sekaihonten",
+        name: "世界本店",
+        category: "商業施設",
+        role: "買う",
+        icon: "assets/icons/買う.png",
+        openYear: 1952,
+        closeYear: 1995,
+        x: 56,
+        y: 53,
+        hasScan: false,
+        desc: "泪橋交差点の角に構えていた衣料品・生活用品店。昭和30年代から60年代にかけて、地域のランドマークとして多くの写真にその姿が残されている。",
+        photos: [
+          {
+            src: "assets/photos/世界本店/昭和３０年代頃の山谷「世界本店」（提供：ほていや）.jpg",
+            caption: "昭和30年代頃の山谷「世界本店」（提供：ほていや）"
+          },
+          {
+            src: "assets/photos/世界本店/昭和６０年頃の山谷「世界本店」と泪橋交差点（提供：ほていや）.jpg",
+            caption: "昭和60年頃の「世界本店」と泪橋交差点（提供：ほていや）"
+          }
+        ]
+      },
+      {
+        id: "irohakai",
+        name: "いろは会商店街",
+        category: "商店街",
+        role: "集う",
+        icon: "assets/icons/集う.png",
+        openYear: 1950,
+        closeYear: 2026,
+        x: 34,
+        y: 62,
+        hasScan: true,
+        desc: "かつてアーケードが架かり、映画館や食堂、日用品店が軒を連ねた山谷の生活の中心地。時代の変化とともに姿を変えながらも、地域の記憶が色濃く残る通り。",
+        photos: [
+          {
+            src: "assets/photos/いろは会商店街/20180306042654e56.jpg",
+            caption: "いろは会商店街の通り（2018年）"
+          }
+        ]
+      },
+      {
+        id: "yodoya",
+        name: "淀屋酒店",
+        category: "酒場・角打ち",
+        role: "呑む",
+        icon: "assets/icons/呑む.png",
+        openYear: 1960,
+        closeYear: 2026,
+        x: 63,
+        y: 44,
+        hasScan: false,
+        desc: "地域の常連客が集う老舗酒店。仕事終わりの一杯を通じて人と人がつながる、山谷ならではの社交の場としての役割を担ってきた。",
+        photos: [
+          {
+            src: "assets/photos/淀屋酒店/20210502044125386.jpg",
+            caption: "淀屋酒店 外観（2021年）"
+          },
+          {
+            src: "assets/photos/淀屋酒店/20230605012631162.jpg",
+            caption: "店先の風景（2023年）"
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      mode: "life",       // "life" | "memory"
+      geometry: "3d",     // "3d" | "2d"
+      theme: "light",     // "light" | "dark"
+      query: "",
+      selectedRole: null,
+      selectedCategory: null,
+      yearAll: true,
+      year: 2026,
+      selectedSpotId: null,
+      photoIndex: 0,
+      sidebarTab: "filter",
+      sidebarCollapsed: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function getFilteredSpots() {
+      const q = state.query.trim().toLowerCase();
+      return SPOTS.filter((s) => {
+        if (q && !(s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.category.toLowerCase().includes(q))) {
+          return false;
+        }
+        if (state.selectedRole && s.role !== state.selectedRole) return false;
+        if (state.selectedCategory && s.category !== state.selectedCategory) return false;
+        if (!state.yearAll && (state.year < s.openYear || state.year > s.closeYear)) return false;
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // Rendering
+    // =========================================================================
+    function renderFilters() {
+      const roles = [...new Set(SPOTS.map((s) => s.role))];
+      const categories = [...new Set(SPOTS.map((s) => s.category))];
+
+      $("role-chips").innerHTML = roles.map((role) => {
+        const icon = SPOTS.find((s) => s.role === role)?.icon;
+        const active = state.selectedRole === role;
+        return `<button class="chip" type="button" data-role="${role}" aria-pressed="${active}">
+          <img src="${icon}" alt="" aria-hidden="true">${role}
+        </button>`;
+      }).join("");
+
+      $("category-chips").innerHTML = categories.map((cat) => {
+        const active = state.selectedCategory === cat;
+        return `<button class="chip" type="button" data-cat="${cat}" aria-pressed="${active}">${cat}</button>`;
+      }).join("");
+    }
+
+    function renderPinsAndList() {
+      const filtered = getFilteredSpots();
+      const filteredIds = new Set(filtered.map((s) => s.id));
+      $("spot-count").textContent = String(filtered.length);
+
+      // Pins
+      $("pins-layer").innerHTML = SPOTS.map((s) => {
+        const hidden = !filteredIds.has(s.id);
+        const selected = state.selectedSpotId === s.id;
+        const markerHtml = state.mode === "memory"
+          ? `<div class="pin-photo-frame"><img src="${s.photos[0].src}" alt=""></div>`
+          : `<div class="pin-badge"><img src="${s.icon}" alt=""></div>`;
+        return `
+          <button
+            class="map-pin ${hidden ? "is-hidden" : ""} ${selected ? "selected" : ""}"
+            style="left: ${s.x}%; top: ${s.y}%;"
+            type="button"
+            data-spot-id="${s.id}"
+            aria-label="${s.name}"
+          >
+            <span class="pin-label">${s.name}</span>
+            ${markerHtml}
+            <span class="pin-stem"></span>
+          </button>
+        `;
+      }).join("");
+
+      // List
+      $("spot-list").innerHTML = filtered.length
+        ? filtered.map((s) => `
+          <button class="spot-row ${state.selectedSpotId === s.id ? "active" : ""}" type="button" data-spot-id="${s.id}">
+            <img class="spot-row-thumb" src="${s.photos[0].src}" alt="">
+            <div class="spot-row-info">
+              <div class="spot-row-name">${s.name}</div>
+              <div class="spot-row-meta">${s.category} · ${s.role} · ${s.openYear}–${s.closeYear === 2026 ? "現在" : s.closeYear}</div>
+            </div>
+          </button>
+        `).join("")
+        : `<p style="font-size:12.5px; color:var(--label-secondary); text-align:center; padding:18px 0;">該当する記録がありません</p>`;
+    }
+
+    function openInspector(spotId) {
+      const spot = SPOTS.find((s) => s.id === spotId);
+      if (!spot) return;
+      state.selectedSpotId = spotId;
+      state.photoIndex = 0;
+
+      $("ins-kicker").textContent = `${spot.category} / ${spot.role}`;
+      $("ins-title").textContent = spot.name;
+      $("ins-desc").textContent = spot.desc;
+      $("ins-category").textContent = spot.category;
+      $("ins-role").textContent = spot.role;
+      $("ins-years").textContent = `${spot.openYear}年 – ${spot.closeYear === 2026 ? "現在" : spot.closeYear + "年"}`;
+      $("ins-scan-card").hidden = !spot.hasScan;
+
+      updateInspectorPhoto();
+      $("inspector-sheet").classList.add("open");
+      $("inspector-sheet").setAttribute("aria-hidden", "false");
+      renderPinsAndList();
+    }
+
+    function updateInspectorPhoto() {
+      const spot = SPOTS.find((s) => s.id === state.selectedSpotId);
+      if (!spot) return;
+      const photo = spot.photos[state.photoIndex];
+      $("ins-photo").src = photo.src;
+      $("ins-photo").alt = photo.caption;
+      $("ins-caption").textContent = photo.caption;
+      $("ins-counter").textContent = `${state.photoIndex + 1} / ${spot.photos.length}`;
+      const multi = spot.photos.length > 1;
+      $("ins-prev").style.display = multi ? "inline-flex" : "none";
+      $("ins-next").style.display = multi ? "inline-flex" : "none";
+    }
+
+    function closeInspector() {
+      state.selectedSpotId = null;
+      $("inspector-sheet").classList.remove("open");
+      $("inspector-sheet").setAttribute("aria-hidden", "true");
+      renderPinsAndList();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.documentElement.setAttribute("data-mode", mode);
+      $("btn-mode-life").setAttribute("aria-pressed", String(mode === "life"));
+      $("btn-mode-memory").setAttribute("aria-pressed", String(mode === "memory"));
+      // 記憶編では写真が映えるダークマテリアルに自動適応（手動切替も可能）
+      setTheme(mode === "memory" ? "dark" : "light");
+      renderPinsAndList();
+      showToast(mode === "life" ? "生活史編に切り替えました" : "記憶編（過去写真）に切り替えました");
+    }
+
+    function setGeometry(geo) {
+      state.geometry = geo;
+      document.documentElement.setAttribute("data-geometry", geo);
+      $("btn-geo-3d").setAttribute("aria-pressed", String(geo === "3d"));
+      $("btn-geo-2d").setAttribute("aria-pressed", String(geo === "2d"));
+      showToast(geo === "3d" ? "3D地図表示" : "2D地図表示（軽量）");
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+
+    function openModal(title, html) {
+      $("modal-title").textContent = title;
+      $("modal-content").innerHTML = html;
+      $("modal-backdrop").classList.add("open");
+      $("modal-backdrop").setAttribute("aria-hidden", "false");
+    }
+
+    function closeModal() {
+      $("modal-backdrop").classList.remove("open");
+      $("modal-backdrop").setAttribute("aria-hidden", "true");
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    $("splash-life").addEventListener("click", () => {
+      $("splash").classList.add("hidden");
+      setMode("life");
+    });
+
+    $("splash-memory").addEventListener("click", () => {
+      $("splash").classList.add("hidden");
+      setMode("memory");
+    });
+
+    $("btn-reopen-splash").addEventListener("click", () => {
+      $("splash").classList.remove("hidden");
+    });
+
+    $("btn-mode-life").addEventListener("click", () => setMode("life"));
+    $("btn-mode-memory").addEventListener("click", () => setMode("memory"));
+    $("btn-geo-3d").addEventListener("click", () => setGeometry("3d"));
+    $("btn-geo-2d").addEventListener("click", () => setGeometry("2d"));
+
+    $("btn-theme").addEventListener("click", () => {
+      setTheme(state.theme === "light" ? "dark" : "light");
+      showToast(state.theme === "dark" ? "ダーク外観" : "ライト外観");
+    });
+
+    $("btn-home").addEventListener("click", () => {
+      closeInspector();
+      showToast("初期ビューに戻りました");
+    });
+
+    // Sidebar tabs & collapse
+    $("tab-filter").addEventListener("click", () => {
+      state.sidebarTab = "filter";
+      $("tab-filter").setAttribute("aria-selected", "true");
+      $("tab-list").setAttribute("aria-selected", "false");
+      $("pane-filter").hidden = false;
+      $("pane-list").hidden = true;
+      if (state.sidebarCollapsed) toggleSidebarCollapse();
+    });
+
+    $("tab-list").addEventListener("click", () => {
+      state.sidebarTab = "list";
+      $("tab-filter").setAttribute("aria-selected", "false");
+      $("tab-list").setAttribute("aria-selected", "true");
+      $("pane-filter").hidden = true;
+      $("pane-list").hidden = false;
+      if (state.sidebarCollapsed) toggleSidebarCollapse();
+    });
+
+    function toggleSidebarCollapse() {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      $("sidebar-body").classList.toggle("collapsed", state.sidebarCollapsed);
+      $("btn-sidebar-collapse").style.transform = state.sidebarCollapsed ? "rotate(180deg)" : "";
+    }
+    $("btn-sidebar-collapse").addEventListener("click", toggleSidebarCollapse);
+
+    // Search
+    $("search-input").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      $("search-clear").classList.toggle("visible", state.query.length > 0);
+      renderPinsAndList();
+    });
+
+    $("search-clear").addEventListener("click", () => {
+      state.query = "";
+      $("search-input").value = "";
+      $("search-clear").classList.remove("visible");
+      renderPinsAndList();
+    });
+
+    // Filter chips
+    $("role-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-role]");
+      if (!btn) return;
+      const role = btn.dataset.role;
+      state.selectedRole = state.selectedRole === role ? null : role;
+      renderFilters();
+      renderPinsAndList();
+    });
+
+    $("category-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      const cat = btn.dataset.cat;
+      state.selectedCategory = state.selectedCategory === cat ? null : cat;
+      renderFilters();
+      renderPinsAndList();
+    });
+
+    $("btn-filter-clear").addEventListener("click", () => {
+      state.selectedRole = null;
+      state.selectedCategory = null;
+      state.query = "";
+      $("search-input").value = "";
+      $("search-clear").classList.remove("visible");
+      renderFilters();
+      renderPinsAndList();
+      showToast("フィルターをクリアしました");
+    });
+
+    // Pin & List clicks
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest("[data-spot-id]");
+      if (target) {
+        openInspector(target.dataset.spotId);
+      }
+    });
+
+    // Inspector controls
+    $("ins-close").addEventListener("click", closeInspector);
+    $("ins-fly").addEventListener("click", () => showToast("カメラをスポットへ移動（プロトタイプ演出）"));
+    $("ins-scan-card").addEventListener("click", () => showToast("3Dスキャンビューアを起動（本番連携）"));
+
+    $("ins-prev").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const spot = SPOTS.find((s) => s.id === state.selectedSpotId);
+      if (!spot) return;
+      state.photoIndex = (state.photoIndex - 1 + spot.photos.length) % spot.photos.length;
+      updateInspectorPhoto();
+    });
+
+    $("ins-next").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const spot = SPOTS.find((s) => s.id === state.selectedSpotId);
+      if (!spot) return;
+      state.photoIndex = (state.photoIndex + 1) % spot.photos.length;
+      updateInspectorPhoto();
+    });
+
+    $("ins-gallery").addEventListener("click", () => {
+      const spot = SPOTS.find((s) => s.id === state.selectedSpotId);
+      if (!spot) return;
+      const photo = spot.photos[state.photoIndex];
+      openModal(spot.name, `
+        <img class="lightbox-img" src="${photo.src}" alt="${photo.caption}">
+        <p style="margin:12px 0 0; font-size:13px; color:var(--label-secondary);">${photo.caption}</p>
+      `);
+    });
+
+    // Timeline scrubber
+    $("btn-year-all").addEventListener("click", () => {
+      state.yearAll = !state.yearAll;
+      $("btn-year-all").setAttribute("aria-pressed", String(state.yearAll));
+      $("year-label").textContent = state.yearAll ? "すべて" : `${state.year}年`;
+      renderPinsAndList();
+    });
+
+    $("year-slider").addEventListener("input", (e) => {
+      state.yearAll = false;
+      state.year = Number(e.target.value);
+      $("btn-year-all").setAttribute("aria-pressed", "false");
+      $("year-label").textContent = `${state.year}年`;
+      renderPinsAndList();
+    });
+
+    // About & Timeline modals
+    function showAboutModal() {
+      openModal("山谷アーカイブについて", `
+        <p style="margin-top:0;"><strong>山谷アーカイブ（San'ya Archives）</strong>は、山谷地域（現・台東区北部地域）の記憶や生活の痕跡を、地図上でたどることができるデジタルアーカイブです。</p>
+        <p>簡易宿泊所、酒場、商店街など、この場所での生活に結びついた記録を「生活史編」「記憶編」の2つの視点で閲覧することができます。</p>
+        <div class="meta-group" style="margin-top:16px;">
+          <div class="meta-row"><span class="meta-key">設計方針</span><span class="meta-val">Apple HIG準拠（明快さ・尊重・奥行き）</span></div>
+          <div class="meta-row"><span class="meta-key">制作</span><span class="meta-val">studio sputnik</span></div>
+        </div>
+      `);
+    }
+
+    function showTimelineModal() {
+      openModal("山谷地域 年表", `
+        <p style="margin-top:0; font-size:12.5px; color:var(--label-secondary);">山谷地域における寄せ場空間の系譜 〜政治・災害・都市・建築〜</p>
+        <img class="lightbox-img" src="assets/timeline/sanya-timeline.png" alt="山谷地域の年表">
+      `);
+    }
+
+    $("btn-about").addEventListener("click", showAboutModal);
+    $("splash-about").addEventListener("click", showAboutModal);
+    $("btn-timeline").addEventListener("click", showTimelineModal);
+    $("splash-timeline").addEventListener("click", showTimelineModal);
+
+    $("modal-close").addEventListener("click", closeModal);
+    $("modal-backdrop").addEventListener("click", (e) => {
+      if (e.target === $("modal-backdrop")) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal();
+        closeInspector();
+      }
+    });
+
+    // Initial Render
+    renderFilters();
+    renderPinsAndList();
+  </script>
+</body>
+</html>

@@ -23,6 +23,8 @@ import { dom } from "../config/dom.js";
 
 const MEMORY_WHITE_BORDER_WIDTH = 3;
 const MEMORY_BORDER_COLOR = "rgba(255,255,255,0.95)";
+/** マウスを置いた写真ピンの拡大率（前面表示と合わせて、どの写真か分かるように） */
+const MEMORY_HOVER_SCALE = 1.1;
 
 /** 非同期の画像生成が重なったとき、古い renderMemoryPins 結果を捨てる */
 let memoryRenderGeneration = 0;
@@ -32,6 +34,28 @@ let memoryPhotoFlightGeneration = 0;
 let memoryLightboxDelayTimer = 0;
 
 const framedPhotoCache = new Map();
+let hoveredMemoryEntity = null;
+
+export function setHoveredMemoryEntity(entity) {
+  const next = entity && isMemoryEntity(entity) && entity.billboard ? entity : null;
+  if (hoveredMemoryEntity === next) return;
+
+  if (hoveredMemoryEntity && hoveredMemoryEntity.billboard) {
+    hoveredMemoryEntity.billboard.disableDepthTestDistance = getPinDepthTestDistance();
+    hoveredMemoryEntity.billboard.eyeOffset = pinMeshClearanceEyeOffset();
+    hoveredMemoryEntity.billboard.scale = 1;
+  }
+
+  hoveredMemoryEntity = next;
+
+  if (hoveredMemoryEntity && hoveredMemoryEntity.billboard) {
+    hoveredMemoryEntity.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY;
+    hoveredMemoryEntity.billboard.eyeOffset = new Cesium.Cartesian3(0, 0, -50);
+    hoveredMemoryEntity.billboard.scale = MEMORY_HOVER_SCALE;
+  }
+
+  if (state.viewer) state.viewer.scene.requestRender();
+}
 
 function ensureMemoryDataSource() {
   if (!state.viewer) return null;
@@ -68,13 +92,32 @@ function createHiDpiCanvas(logicalW, logicalH) {
   return { canvas: canvas, ctx: ctx };
 }
 
+function traceRoundedRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
 function drawFramedPhoto(ctx, img, size) {
   const borderW = MEMORY_WHITE_BORDER_WIDTH;
   const inset = borderW;
   const contentSize = size - inset * 2;
+  const outerRadius = Math.round(size * 0.16);
+  const innerRadius = Math.max(2, outerRadius - inset);
 
+  ctx.save();
+  traceRoundedRect(ctx, 0, 0, size, size, outerRadius);
   ctx.fillStyle = MEMORY_BORDER_COLOR;
-  ctx.fillRect(0, 0, size, size);
+  ctx.fill();
+
+  ctx.save();
+  traceRoundedRect(ctx, inset, inset, contentSize, contentSize, innerRadius);
+  ctx.clip();
 
   const min = Math.min(img.width, img.height);
   const sx = (img.width - min) / 2;
@@ -83,10 +126,20 @@ function drawFramedPhoto(ctx, img, size) {
     img, sx, sy, min, min,
     inset, inset, contentSize, contentSize
   );
+  ctx.restore();
 
+  traceRoundedRect(
+    ctx,
+    borderW / 2,
+    borderW / 2,
+    size - borderW,
+    size - borderW,
+    Math.max(2, outerRadius - borderW / 2)
+  );
   ctx.strokeStyle = MEMORY_BORDER_COLOR;
   ctx.lineWidth = borderW;
-  ctx.strokeRect(borderW / 2, borderW / 2, size - borderW, size - borderW);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function createFramedPhotoDataUrl(imageUrl, withStem, callback) {

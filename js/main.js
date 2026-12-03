@@ -26,8 +26,19 @@ import {
   syncMemoryTownAppearance,
   setStartupMapTilesReady
 } from "./modes/mode-switcher.js";
-import { handleMemoryEntityClick, isMemoryEntity, renderMemoryPins } from "./memory/memory-pins.js";
+import {
+  handleMemoryEntityClick,
+  isMemoryEntity,
+  renderMemoryPins,
+  setHoveredMemoryEntity
+} from "./memory/memory-pins.js";
 import { setupCameraCapture } from "./memory/camera-capture.js";
+import {
+  hidePinStackPopover,
+  resetPinStackHover,
+  updatePinStackHover,
+  updatePhotoHoverLabel
+} from "./pins/pin-stack-hover.js";
 import { setupPlaceLabels } from "./map/place-labels.js";
 
 const GOOGLE_3D_TILES_TIMEOUT_MS = 45000;
@@ -410,10 +421,38 @@ function setupClickHandler() {
 
     if (state.appMode !== "life") return;
 
+    hidePinStackPopover();
     resetCameraZoomState();
     clearPointCloudModal();
     showPinInfo(entity);
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+  state.viewer.canvas.addEventListener("mouseleave", resetPinStackHover);
+
+  handler.setInputAction(function (movement) {
+    if (!state.viewer) return;
+    if (state.appMode === "life") {
+      setHoveredMemoryEntity(null);
+      updatePinStackHover(movement.endPosition);
+      return;
+    }
+    if (state.appMode !== "memory") {
+      resetPinStackHover();
+      setHoveredMemoryEntity(null);
+      return;
+    }
+    const picked = state.viewer.scene.pick(movement.endPosition);
+    const entity = picked && picked.id && picked.id.properties ? picked.id : null;
+    if (entity && isMemoryEntity(entity)) {
+      setHoveredMemoryEntity(entity);
+      updatePhotoHoverLabel(entity, movement.endPosition);
+      state.viewer.canvas.style.cursor = "pointer";
+    } else {
+      setHoveredMemoryEntity(null);
+      hidePinStackPopover();
+      state.viewer.canvas.style.cursor = "";
+    }
+  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 }
 
 function init() {
