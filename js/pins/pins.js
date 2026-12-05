@@ -376,13 +376,25 @@ export function flyToPin(entity) {
 
 export function findPinEntity(pin) {
   if (!pin || !state.viewer) return null;
+  const pinId = pin.dbId || pin.id || "";
   const entities = state.viewer.entities.values;
   for (let i = 0; i < entities.length; i++) {
     const entity = entities[i];
     if (!entity.properties) continue;
+    if (pinId) {
+      const dbId = entity.properties.dbId && entity.properties.dbId.getValue();
+      const id = entity.properties.id && entity.properties.id.getValue();
+      if (dbId === pinId || id === pinId) return entity;
+    }
     const lon = entity.properties.lon && entity.properties.lon.getValue();
     const lat = entity.properties.lat && entity.properties.lat.getValue();
-    if (lon === pin.lon && lat === pin.lat) return entity;
+    if (
+      Number.isFinite(lon) && Number.isFinite(lat)
+      && Math.abs(lon - pin.lon) < 1e-7
+      && Math.abs(lat - pin.lat) < 1e-7
+    ) {
+      return entity;
+    }
   }
   return null;
 }

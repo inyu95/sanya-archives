@@ -86,9 +86,7 @@ function syncAuthChrome() {
     showAuthPanel(false);
   }
   window.__SANYA_IS_EDITOR__ = Boolean(authState.isEditor);
-  if (typeof window.__sanyaSyncCameraCapture === "function") {
-    window.__sanyaSyncCameraCapture();
-  }
+  // 編集ツールバー表示は onAuthChange 側で行う。ここでは先にフラグだけ更新する
 }
 
 async function applySession(session) {

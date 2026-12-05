@@ -9,7 +9,7 @@ import {
   setupSearchBox,
   setupFilterPanel,
   setupYearFilterBar
-} from "./filters/filters.js?v=107";
+} from "./filters/filters.js?v=109";
 import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=5";
 import { setupHomeButton } from "./ui/home.js?v=2";
 import { setupArchiveList } from "./ui/archive-list.js?v=7";
@@ -27,7 +27,7 @@ import {
   syncMapInfoLabels,
   clearGoogle3dMapInfoLabels
 } from "./imagery/historical-maps.js?v=159";
-import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=3";
+import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=4";
 import { invalidatePinHeightCache } from "./pins/pin-heights.js";
 import {
   setupModeSwitcher,
@@ -49,7 +49,7 @@ import {
   handleEditMapClick,
   handleEditEntitySelect,
   isPlacePinArmed
-} from "./edit/edit-mode.js?v=6";
+} from "./edit/edit-mode.js?v=7";
 import {
   hidePinStackPopover,
   resetPinStackHover,

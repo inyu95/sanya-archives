@@ -1,9 +1,10 @@
 import { MEMORY_DEFAULT_HEIGHT, MEMORY_DEFAULT_HEADING, MEMORY_DEFAULT_PITCH } from "../config/constants.js?v=2";
 import { state } from "../state.js";
 import { setStatus } from "../ui/status.js?v=2";
-import { applyFilters } from "../filters/filters.js?v=107";
+import { applyFilters } from "../filters/filters.js?v=109";
 import { renderMemoryPins, filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=6";
-import { hidePinInfo, closePhotoLightboxIfOpen } from "../info-panel.js?v=5";
+import { hidePinInfo, closePhotoLightboxIfOpen, showPinInfo } from "../info-panel.js?v=5";
+import { findPinEntity, flyToPin } from "../pins/pins.js?v=4";
 import { getCameraViewSpreadsheetRow } from "../memory/camera-capture.js?v=2";
 import { isLoggedInEditor, getAuthUserId, onAuthChange } from "../auth/auth.js";
 import { preferSupabaseData, isSupabaseConfigured } from "../data/supabase-client.js";
@@ -668,6 +669,17 @@ async function saveActivePin() {
   activeEdit.pin = saved;
   refreshMapForCurrentMode();
   openPinEditor(activeEdit.mode, saved);
+
+  if (activeEdit.mode === "life") {
+    window.setTimeout(function () {
+      const entity = findPinEntity(saved);
+      if (entity) {
+        showPinInfo(entity);
+        flyToPin(entity);
+      }
+    }, 120);
+  }
+
   setStatus("保存しました", "ok");
 }
 
