@@ -1,18 +1,18 @@
-import { dom } from "../config/dom.js?v=2";
+import { dom } from "../config/dom.js?v=7";
 import { ASSETS_ICONS_BASE } from "../config/constants.js?v=2";
 import { state } from "../state.js";
 import { parseCommaList, parsePinYear } from "../utils/parse.js?v=73";
 import { renderPins, flyToPins, refreshPinsForMapMode } from "../pins/pins.js?v=2";
 import { setStatus, hideStatus } from "../ui/status.js?v=2";
 import { hidePinInfo } from "../info-panel.js?v=3";
-import { renderArchiveList, refreshArchiveListIfOpen } from "../ui/archive-list.js?v=2";
+import { renderArchiveList, refreshArchiveListIfOpen } from "../ui/archive-list.js?v=6";
 import { filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=6";
 import {
   applyHistoricalMapLayer,
   EARLIEST_MAPPED_DECADE,
   getCurrentMapYear,
   resolveLayerForYear
-} from "../imagery/historical-maps.js?v=157";
+} from "../imagery/historical-maps.js?v=159";
 
 /** 地図レイヤー切替の重複呼び出しを防ぐ */
 let activeHistoricalLayerId = null;
@@ -661,31 +661,70 @@ function isMobileLayout() {
   return window.matchMedia(MOBILE_BREAKPOINT).matches;
 }
 
-function syncFilterPanelState(options) {
-  if (!dom.filterPanel || !dom.filterToggle) return;
-  if (options && options.initial) {
-    if (isMobileLayout()) {
-      dom.filterPanel.classList.remove("filter-panel--open");
-    } else {
-      dom.filterPanel.classList.add("filter-panel--open");
-    }
+function isSearchFilterOpen() {
+  return Boolean(dom.leftPanel) && !dom.leftPanel.classList.contains("hidden");
+}
+
+export function setSearchFilterOpen(open) {
+  if (!dom.leftPanel) return;
+  const next = Boolean(open) && Boolean(state.appMode);
+  dom.leftPanel.classList.toggle("hidden", !next);
+  if (dom.searchFilterBtn) {
+    dom.searchFilterBtn.classList.toggle("active", next);
+    dom.searchFilterBtn.setAttribute("aria-expanded", next ? "true" : "false");
   }
-  const isOpen = dom.filterPanel.classList.contains("filter-panel--open");
-  dom.filterToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  if (next && dom.searchInput && !isMobileLayout()) {
+    window.setTimeout(function () {
+      if (dom.searchInput) dom.searchInput.focus();
+    }, 0);
+  }
+}
+
+export function closeSearchFilterPanel() {
+  setSearchFilterOpen(false);
+}
+
+export function syncSearchFilterButtonVisibility() {
+  if (!dom.searchFilterBtn) return;
+  const show = Boolean(state.appMode);
+  dom.searchFilterBtn.classList.toggle("hidden", !show);
+  if (!show) setSearchFilterOpen(false);
 }
 
 export function setupFilterPanel() {
   if (dom.filterClear) {
     dom.filterClear.addEventListener("click", clearFilters);
   }
-  if (dom.filterToggle && dom.filterPanel) {
-    dom.filterToggle.addEventListener("click", function () {
-      dom.filterPanel.classList.toggle("filter-panel--open");
-      syncFilterPanelState();
+
+  if (dom.searchFilterBtn) {
+    dom.searchFilterBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      setSearchFilterOpen(!isSearchFilterOpen());
     });
-    window.matchMedia(MOBILE_BREAKPOINT).addEventListener("change", function () {
-      syncFilterPanelState({ initial: true });
+  }
+  if (dom.searchFilterClose) {
+    dom.searchFilterClose.addEventListener("click", function () {
+      closeSearchFilterPanel();
     });
-    syncFilterPanelState({ initial: true });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!isSearchFilterOpen()) return;
+    const target = event.target;
+    if (dom.leftPanel && dom.leftPanel.contains(target)) return;
+    if (dom.searchFilterBtn && dom.searchFilterBtn.contains(target)) return;
+    closeSearchFilterPanel();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && isSearchFilterOpen()) {
+      closeSearchFilterPanel();
+    }
+  });
+
+  syncSearchFilterButtonVisibility();
+  // デスクトップは初期表示、モバイルはアイコンから開く
+  if (state.appMode) {
+    setSearchFilterOpen(!isMobileLayout());
   }
 }

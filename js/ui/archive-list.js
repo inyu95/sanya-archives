@@ -1,10 +1,10 @@
 import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
-import { renderSpotLinks, renderSpotYouTubePreviews } from "./spot-links.js";
 import { findPinEntity, flyToPin } from "../pins/pins.js?v=2";
-import { showPinInfo, resetCameraZoomState, openVideoLightbox } from "../info-panel.js?v=3";
+import { showPinInfo, hidePinInfo, resetCameraZoomState } from "../info-panel.js?v=3";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
 import { openMemoryPhoto } from "../memory/memory-pins.js?v=6";
+import { closeMobileTopMenu } from "./mobile-top-menu.js?v=2";
 
 let isOpen = false;
 
@@ -63,22 +63,6 @@ function createArchiveCard(pin) {
 
   card.appendChild(top);
   if (pin.text) card.appendChild(desc);
-
-  const youtubeContainer = document.createElement("div");
-  youtubeContainer.className = "spot-youtube-previews";
-  const videos = renderSpotYouTubePreviews(youtubeContainer, pin.url, pin.urlLabel, {
-    stopPropagation: true,
-    onVideoClick: openVideoLightbox
-  });
-  if (videos.length > 0) card.appendChild(youtubeContainer);
-
-  const linksContainer = document.createElement("div");
-  linksContainer.className = "spot-homepage-links";
-  const links = renderSpotLinks(linksContainer, pin.url, pin.urlLabel, {
-    stopPropagation: true,
-    onVideoClick: openVideoLightbox
-  });
-  if (links.length > 0) card.appendChild(linksContainer);
 
   function selectPin() {
     const entity = findPinEntity(pin);
@@ -198,6 +182,9 @@ function openArchiveList() {
   } else {
     renderArchiveList(state.filteredPins);
   }
+  closeMobileTopMenu();
+  hidePinInfo();
+  clearPointCloudModal();
   dom.archiveListPanel.classList.remove("hidden");
   if (dom.archiveListBtn) dom.archiveListBtn.classList.add("active");
   isOpen = true;

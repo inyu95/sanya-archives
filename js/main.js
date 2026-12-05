@@ -9,22 +9,23 @@ import {
   setupSearchBox,
   setupFilterPanel,
   setupYearFilterBar
-} from "./filters/filters.js?v=105";
+} from "./filters/filters.js?v=106";
 import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=3";
 import { setupHomeButton } from "./ui/home.js?v=2";
-import { setupArchiveList } from "./ui/archive-list.js?v=2";
+import { setupArchiveList } from "./ui/archive-list.js?v=6";
 import { setupAboutSheet } from "./ui/about.js?v=2";
 import { setupTimeline } from "./ui/timeline.js?v=2";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
-import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=2";
+import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=5";
 import { setupMapControls } from "./ui/map-controls.js?v=2";
+import { setupMobileTopMenu } from "./ui/mobile-top-menu.js?v=2";
 import {
   initHistoricalMaps,
   syncMapDisplayMode,
   setupMapGeometrySwitcher,
   syncMapInfoLabels,
   clearGoogle3dMapInfoLabels
-} from "./imagery/historical-maps.js?v=157";
+} from "./imagery/historical-maps.js?v=159";
 import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=3";
 import { invalidatePinHeightCache } from "./pins/pin-heights.js";
 import {
@@ -32,7 +33,7 @@ import {
   syncModeAfterDataLoad,
   syncMemoryTownAppearance,
   setStartupMapTilesReady
-} from "./modes/mode-switcher.js?v=13";
+} from "./modes/mode-switcher.js?v=16";
 import {
   handleMemoryEntityClick,
   isMemoryEntity,
@@ -551,6 +552,7 @@ function init() {
   setupModeSwitcher();
   setupPlaceLabels();
   setupMapGeometrySwitcher();
+  setupMobileTopMenu();
   setupMapControls();
   setupCameraCapture();
   setupAuth();

@@ -14,14 +14,20 @@ import {
   setMemoryPinsVisible,
   filterMemoryPhotosByQuery
 } from "../memory/memory-pins.js?v=6";
-import { applyFilters, renderYearFilterBar } from "../filters/filters.js?v=105";
+import {
+  applyFilters,
+  renderYearFilterBar,
+  syncSearchFilterButtonVisibility,
+  setSearchFilterOpen,
+  closeSearchFilterPanel
+} from "../filters/filters.js?v=106";
 import {
   applyHistoricalMapLayer,
   getCurrentMapYear,
   syncMapDisplayMode,
   updateMapGeometrySwitcherUI
-} from "../imagery/historical-maps.js?v=157";
-import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=2";
+} from "../imagery/historical-maps.js?v=159";
+import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=5";
 import { syncMapControlsVisibility } from "../ui/map-controls.js?v=2";
 import {
   syncPlaceLabelsVisibility,
@@ -83,11 +89,18 @@ function updateModeSwitcherUI() {
 }
 
 function updateLifeChrome(visible) {
-  // 起動画面では検索・フィルターを隠す（タイトル／モード選択と重ねない）
-  setElementHidden(dom.leftPanel, !state.appMode);
+  // 検索・フィルターはアイコンから開く。生活史編だけフィルター本体を出す
   setElementHidden(dom.filterPanel, !visible);
-  // 一覧はモード選択後に生活史・記憶の両方で表示
   setElementHidden(dom.archiveListBtn, !state.appMode);
+  syncSearchFilterButtonVisibility();
+
+  if (!state.appMode) {
+    closeSearchFilterPanel();
+  } else {
+    // デスクトップは初期オープン、モバイルはアイコンから開く
+    const mobile = window.matchMedia("(max-width: 768px)").matches;
+    setSearchFilterOpen(!mobile);
+  }
 
   if (!visible) {
     setElementHidden(dom.yearFilterBar, true);

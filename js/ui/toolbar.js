@@ -1,5 +1,6 @@
-import { dom } from "../config/dom.js?v=2";
+import { dom } from "../config/dom.js?v=7";
 import { state } from "../state.js";
+import { syncMobileTopMenu } from "./mobile-top-menu.js?v=2";
 
 export function mountCustomToolbarButtons() {
   if (!state.viewer) return;
@@ -11,8 +12,7 @@ export function mountCustomToolbarButtons() {
   const authorTools = document.getElementById("author-tools");
   const customButtons = [
     dom.toolbarNavActions,
-    authorTools,
-    dom.toolbarMetaActions
+    authorTools
   ].filter(Boolean);
   if (customButtons.length === 0) return;
 
@@ -24,9 +24,22 @@ export function mountCustomToolbarButtons() {
   customButtons.slice().reverse().forEach(function (btn) {
     toolbar.insertBefore(btn, firstCesiumButton || null);
   });
+
+  setupHelpButton();
+}
+
+function setupHelpButton() {
+  if (!dom.helpBtn || dom.helpBtn.dataset.bound === "1") return;
+  dom.helpBtn.dataset.bound = "1";
+  dom.helpBtn.addEventListener("click", function () {
+    const cesiumHelp = document.querySelector(
+      ".cesium-viewer-toolbar .cesium-navigationHelpButton"
+    );
+    if (cesiumHelp) cesiumHelp.click();
+  });
 }
 
 export function syncToolbarMetaActionsVisibility() {
-  if (!dom.toolbarMetaActions) return;
-  dom.toolbarMetaActions.classList.toggle("hidden", !state.appMode);
+  // 概要・年表・ヘルプは nav に統合済み
+  syncMobileTopMenu();
 }

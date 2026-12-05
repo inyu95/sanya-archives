@@ -1,9 +1,10 @@
 import { state } from "../state.js";
 import { refreshPinsForMapMode } from "../pins/pins.js?v=2";
 import { invalidatePinHeightCache } from "../pins/pin-heights.js";
-import { dom } from "../config/dom.js?v=4";
+import { dom } from "../config/dom.js?v=5";
 import { renderMemoryPins } from "../memory/memory-pins.js?v=6";
 import { syncPlaceLabelsVisibility } from "../map/place-labels.js?v=3";
+import { syncMobileTopMenu } from "../ui/mobile-top-menu.js?v=2";
 import {
   GOOGLE_MAPS_2D_LABELS_ASSET_ID,
   GOOGLE_MAPS_2D_SATELLITE_ASSET_ID,
@@ -218,10 +219,8 @@ export function syncMapInfoLabels() {
 function showGoogle2dLayers() {
   const viewer = state.viewer;
   if (!viewer) return;
-  // 標準影像（Bing 等）が前面に残ると Google 2D が隠れるため、航空写真が揃ったら非表示にする
-  if (state.defaultImageryLayer && google2dLayers.satellite) {
-    state.defaultImageryLayer.show = false;
-  }
+  // 標準影像は最下層に残し、Google 2D タイル到着までの隙間で青地球が出ないようにする
+  showDefaultImageryLayer();
   if (google2dLayers.satellite) {
     google2dLayers.satellite.show = true;
     viewer.imageryLayers.raiseToTop(google2dLayers.satellite);
@@ -362,13 +361,10 @@ function applyModernFlatGeometry(viewer) {
   hideModernGeometry();
   viewer.scene.globe.show = true;
   viewer.scene.globe.depthTestAgainstTerrain = false;
+  // Cesium 既定の青地球が一瞬見えないよう、歴史地図と同じく黒下地にする
+  viewer.scene.globe.baseColor = Cesium.Color.BLACK;
 
-  if (google2dLayers.satellite && google2dLayers.labels) {
-    showGoogle2dLayers();
-    return;
-  }
-
-  // 読込前は標準地図を下敷きにし、Google 2D 到着後に差し替える
+  // 読込前〜タイル隙間とも標準地図を下敷きにし、Google 2D をその上に重ねる
   showDefaultImageryLayer();
   showGoogle2dLayers();
   ensureGoogle2dLayers().then(function () {
@@ -499,6 +495,7 @@ export function updateMapGeometrySwitcherUI() {
   }
 
   updateMapInfoToggleUI();
+  syncMobileTopMenu();
 }
 
 function isMapInfoToggleVisible() {
@@ -515,6 +512,7 @@ function updateMapInfoToggleUI() {
   if (dom.mapInfoCheckbox) {
     dom.mapInfoCheckbox.checked = google2dLabelsEnabled;
   }
+  syncMobileTopMenu();
 }
 
 /** 道路名・施設情報の表示切替（2D のみ有効） */

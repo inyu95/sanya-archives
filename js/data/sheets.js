@@ -13,12 +13,12 @@ import {
 } from "../config/constants.js?v=2";
 import { isYouTubeUrl } from "../utils/youtube.js";
 import { parseCommaList, parsePointCloudAssetIds } from "../utils/parse.js";
-import { loadPinData } from "../filters/filters.js?v=105";
+import { loadPinData } from "../filters/filters.js?v=106";
 import { loadMemoryData } from "../memory/memory-data.js";
 import {
   refreshMemoryModeIfActive,
   setStartupPinDataReady
-} from "../modes/mode-switcher.js?v=9";
+} from "../modes/mode-switcher.js?v=16";
 import { preloadPinArt } from "../pins/pins.js?v=2";
 import { parseGvizRows } from "../utils/gviz.js";
 import { state } from "../state.js";
