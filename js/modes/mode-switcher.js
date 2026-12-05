@@ -17,17 +17,15 @@ import {
 import {
   applyFilters,
   renderYearFilterBar,
-  syncSearchFilterButtonVisibility,
-  setSearchFilterOpen,
-  closeSearchFilterPanel
-} from "../filters/filters.js?v=106";
+  syncFilterPanelForMode
+} from "../filters/filters.js?v=107";
 import {
   applyHistoricalMapLayer,
   getCurrentMapYear,
   syncMapDisplayMode,
   updateMapGeometrySwitcherUI
 } from "../imagery/historical-maps.js?v=159";
-import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=5";
+import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=6";
 import { syncMapControlsVisibility } from "../ui/map-controls.js?v=2";
 import {
   syncPlaceLabelsVisibility,
@@ -89,18 +87,11 @@ function updateModeSwitcherUI() {
 }
 
 function updateLifeChrome(visible) {
-  // 検索・フィルターはアイコンから開く。生活史編だけフィルター本体を出す
+  // 検索は常時。フィルターは生活史編のみ（開閉可）
+  setElementHidden(dom.leftPanel, !state.appMode);
   setElementHidden(dom.filterPanel, !visible);
   setElementHidden(dom.archiveListBtn, !state.appMode);
-  syncSearchFilterButtonVisibility();
-
-  if (!state.appMode) {
-    closeSearchFilterPanel();
-  } else {
-    // デスクトップは初期オープン、モバイルはアイコンから開く
-    const mobile = window.matchMedia("(max-width: 768px)").matches;
-    setSearchFilterOpen(!mobile);
-  }
+  syncFilterPanelForMode(visible);
 
   if (!visible) {
     setElementHidden(dom.yearFilterBar, true);

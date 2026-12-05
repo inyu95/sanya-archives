@@ -1,4 +1,4 @@
-import { dom } from "../config/dom.js?v=7";
+import { dom } from "../config/dom.js?v=8";
 import { state } from "../state.js";
 import { syncMobileTopMenu } from "./mobile-top-menu.js?v=2";
 
@@ -23,19 +23,6 @@ export function mountCustomToolbarButtons() {
 
   customButtons.slice().reverse().forEach(function (btn) {
     toolbar.insertBefore(btn, firstCesiumButton || null);
-  });
-
-  setupHelpButton();
-}
-
-function setupHelpButton() {
-  if (!dom.helpBtn || dom.helpBtn.dataset.bound === "1") return;
-  dom.helpBtn.dataset.bound = "1";
-  dom.helpBtn.addEventListener("click", function () {
-    const cesiumHelp = document.querySelector(
-      ".cesium-viewer-toolbar .cesium-navigationHelpButton"
-    );
-    if (cesiumHelp) cesiumHelp.click();
   });
 }
 

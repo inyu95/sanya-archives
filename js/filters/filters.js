@@ -5,7 +5,7 @@ import { parseCommaList, parsePinYear } from "../utils/parse.js?v=73";
 import { renderPins, flyToPins, refreshPinsForMapMode } from "../pins/pins.js?v=2";
 import { setStatus, hideStatus } from "../ui/status.js?v=2";
 import { hidePinInfo } from "../info-panel.js?v=3";
-import { renderArchiveList, refreshArchiveListIfOpen } from "../ui/archive-list.js?v=6";
+import { renderArchiveList, refreshArchiveListIfOpen } from "../ui/archive-list.js?v=7";
 import { filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=6";
 import {
   applyHistoricalMapLayer,
@@ -661,70 +661,42 @@ function isMobileLayout() {
   return window.matchMedia(MOBILE_BREAKPOINT).matches;
 }
 
-function isSearchFilterOpen() {
-  return Boolean(dom.leftPanel) && !dom.leftPanel.classList.contains("hidden");
-}
-
-export function setSearchFilterOpen(open) {
-  if (!dom.leftPanel) return;
-  const next = Boolean(open) && Boolean(state.appMode);
-  dom.leftPanel.classList.toggle("hidden", !next);
-  if (dom.searchFilterBtn) {
-    dom.searchFilterBtn.classList.toggle("active", next);
-    dom.searchFilterBtn.setAttribute("aria-expanded", next ? "true" : "false");
+function syncFilterPanelState(options) {
+  if (!dom.filterPanel || !dom.filterToggle) return;
+  if (options && options.initial) {
+    if (isMobileLayout()) {
+      dom.filterPanel.classList.remove("filter-panel--open");
+    } else {
+      dom.filterPanel.classList.add("filter-panel--open");
+    }
   }
-  if (next && dom.searchInput && !isMobileLayout()) {
-    window.setTimeout(function () {
-      if (dom.searchInput) dom.searchInput.focus();
-    }, 0);
+  const isOpen = dom.filterPanel.classList.contains("filter-panel--open");
+  dom.filterToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+}
+
+/** 生活史編でフィルター欄の開閉初期状態を合わせる */
+export function syncFilterPanelForMode(isLifeMode) {
+  if (!dom.filterPanel) return;
+  if (!isLifeMode) {
+    dom.filterPanel.classList.remove("filter-panel--open");
+    syncFilterPanelState();
+    return;
   }
-}
-
-export function closeSearchFilterPanel() {
-  setSearchFilterOpen(false);
-}
-
-export function syncSearchFilterButtonVisibility() {
-  if (!dom.searchFilterBtn) return;
-  const show = Boolean(state.appMode);
-  dom.searchFilterBtn.classList.toggle("hidden", !show);
-  if (!show) setSearchFilterOpen(false);
+  syncFilterPanelState({ initial: true });
 }
 
 export function setupFilterPanel() {
   if (dom.filterClear) {
     dom.filterClear.addEventListener("click", clearFilters);
   }
-
-  if (dom.searchFilterBtn) {
-    dom.searchFilterBtn.addEventListener("click", function (event) {
-      event.stopPropagation();
-      setSearchFilterOpen(!isSearchFilterOpen());
+  if (dom.filterToggle && dom.filterPanel) {
+    dom.filterToggle.addEventListener("click", function () {
+      dom.filterPanel.classList.toggle("filter-panel--open");
+      syncFilterPanelState();
     });
-  }
-  if (dom.searchFilterClose) {
-    dom.searchFilterClose.addEventListener("click", function () {
-      closeSearchFilterPanel();
+    window.matchMedia(MOBILE_BREAKPOINT).addEventListener("change", function () {
+      if (state.appMode === "life") syncFilterPanelState({ initial: true });
     });
-  }
-
-  document.addEventListener("click", function (event) {
-    if (!isSearchFilterOpen()) return;
-    const target = event.target;
-    if (dom.leftPanel && dom.leftPanel.contains(target)) return;
-    if (dom.searchFilterBtn && dom.searchFilterBtn.contains(target)) return;
-    closeSearchFilterPanel();
-  });
-
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && isSearchFilterOpen()) {
-      closeSearchFilterPanel();
-    }
-  });
-
-  syncSearchFilterButtonVisibility();
-  // デスクトップは初期表示、モバイルはアイコンから開く
-  if (state.appMode) {
-    setSearchFilterOpen(!isMobileLayout());
+    syncFilterPanelState({ initial: true });
   }
 }

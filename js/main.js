@@ -9,14 +9,15 @@ import {
   setupSearchBox,
   setupFilterPanel,
   setupYearFilterBar
-} from "./filters/filters.js?v=106";
+} from "./filters/filters.js?v=107";
 import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=3";
 import { setupHomeButton } from "./ui/home.js?v=2";
-import { setupArchiveList } from "./ui/archive-list.js?v=6";
+import { setupArchiveList } from "./ui/archive-list.js?v=7";
 import { setupAboutSheet } from "./ui/about.js?v=2";
+import { setupHelpSheet } from "./ui/help-sheet.js?v=6";
 import { setupTimeline } from "./ui/timeline.js?v=2";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
-import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=5";
+import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=6";
 import { setupMapControls } from "./ui/map-controls.js?v=2";
 import { setupMobileTopMenu } from "./ui/mobile-top-menu.js?v=2";
 import {
@@ -33,7 +34,7 @@ import {
   syncModeAfterDataLoad,
   syncMemoryTownAppearance,
   setStartupMapTilesReady
-} from "./modes/mode-switcher.js?v=16";
+} from "./modes/mode-switcher.js?v=17";
 import {
   handleMemoryEntityClick,
   isMemoryEntity,
@@ -512,7 +513,7 @@ function init() {
     homeButton: false,
     sceneModePicker: false,
     baseLayerPicker: false,
-    navigationHelpButton: true,
+    navigationHelpButton: false,
     navigationInstructionsInitiallyVisible: false,
     orderIndependentTranslucency: false,
     contextOptions: {
@@ -565,6 +566,7 @@ function init() {
   setupHomeButton();
   setupArchiveList();
   setupAboutSheet();
+  setupHelpSheet();
   setupTimeline();
   setupPointCloudModal();
 

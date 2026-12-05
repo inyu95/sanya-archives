@@ -1,4 +1,4 @@
-import { dom } from "../config/dom.js?v=5";
+import { dom } from "../config/dom.js?v=7";
 
 function leftPanelVisible() {
   return Boolean(dom.leftPanel && !dom.leftPanel.classList.contains("hidden"));
