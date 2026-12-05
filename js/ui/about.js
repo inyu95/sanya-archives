@@ -51,6 +51,10 @@ function closeAboutSheet() {
   if (!dom.aboutSheet) return;
   dom.aboutSheet.classList.add("hidden");
   dom.aboutSheet.setAttribute("aria-hidden", "true");
+  const panel = document.getElementById("auth-inline-panel");
+  const loginBtn = document.getElementById("auth-login-btn");
+  if (panel) panel.classList.add("hidden");
+  if (loginBtn) loginBtn.setAttribute("aria-expanded", "false");
 }
 
 export function setupAboutSheet() {

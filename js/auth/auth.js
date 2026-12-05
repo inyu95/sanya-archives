@@ -56,7 +56,7 @@ function syncAuthChrome() {
   const signedIn = document.getElementById("auth-signed-in");
   const logoutBtn = document.getElementById("auth-logout-btn");
   const label = document.getElementById("auth-user-label");
-  const modal = document.getElementById("auth-modal");
+  const panel = document.getElementById("auth-inline-panel");
   const configured = isSupabaseConfigured();
 
   // 設定の有無に関わらず Administrator 入口は常に出す（未設定時はクリックで案内）
@@ -82,8 +82,8 @@ function syncAuthChrome() {
       label.classList.add("hidden");
     }
   }
-  if (modal && authState.user) {
-    modal.classList.add("hidden");
+  if (authState.user) {
+    showAuthPanel(false);
   }
   window.__SANYA_IS_EDITOR__ = Boolean(authState.isEditor);
   if (typeof window.__sanyaSyncCameraCapture === "function") {
@@ -136,13 +136,24 @@ export async function signOut() {
   setStatus("ログアウトしました", "ok");
 }
 
-function showAuthModal(show) {
-  const modal = document.getElementById("auth-modal");
-  if (!modal) return;
-  modal.classList.toggle("hidden", !show);
+function showAuthPanel(show) {
+  const panel = document.getElementById("auth-inline-panel");
+  const loginBtn = document.getElementById("auth-login-btn");
+  if (!panel) return;
+  panel.classList.toggle("hidden", !show);
+  if (loginBtn) {
+    loginBtn.setAttribute("aria-expanded", show ? "true" : "false");
+  }
   if (show) {
+    // 概要シート内でフォームが見えるよう下端へ寄せる
+    const slot = document.getElementById("about-author-slot");
+    if (slot && typeof slot.scrollIntoView === "function") {
+      slot.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
     const email = document.getElementById("auth-email");
-    if (email) email.focus();
+    if (email) {
+      window.setTimeout(function () { email.focus(); }, 0);
+    }
   }
 }
 
@@ -154,10 +165,19 @@ export function setupAuth() {
   if (loginBtn) {
     loginBtn.addEventListener("click", function () {
       if (!configured) {
-        setStatus("Supabase 設定（supabase-config.local.js）が必要です", "error");
+        setStatus("Supabase 設定が必要です", "error");
         return;
       }
-      showAuthModal(true);
+      const panel = document.getElementById("auth-inline-panel");
+      const open = panel && panel.classList.contains("hidden");
+      showAuthPanel(Boolean(open));
+    });
+  }
+
+  const inlineClose = document.getElementById("auth-inline-close");
+  if (inlineClose) {
+    inlineClose.addEventListener("click", function () {
+      showAuthPanel(false);
     });
   }
 
@@ -168,15 +188,6 @@ export function setupAuth() {
         setStatus(err.message || String(err), "error");
       });
     });
-  }
-
-  const closeBtn = document.getElementById("auth-modal-close");
-  if (closeBtn) {
-    closeBtn.addEventListener("click", function () { showAuthModal(false); });
-  }
-  const backdrop = document.getElementById("auth-modal-backdrop");
-  if (backdrop) {
-    backdrop.addEventListener("click", function () { showAuthModal(false); });
   }
 
   const form = document.getElementById("auth-form");
@@ -190,7 +201,7 @@ export function setupAuth() {
         ? signInWithMagicLink(email)
         : signInWithPassword(email, password);
       run.then(function () {
-        if (mode !== "magic") showAuthModal(false);
+        if (mode !== "magic") showAuthPanel(false);
       }).catch(function (err) {
         setStatus(err.message || String(err), "error");
       });

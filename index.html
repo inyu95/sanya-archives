@@ -60,7 +60,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Shippori+Mincho+B1:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css">
-    <link rel="stylesheet" href="stylesheet.css?v=112">
+    <link rel="stylesheet" href="stylesheet.css?v=113">
   </head>
 
   <body>
@@ -454,10 +454,34 @@
         </div>
         <div id="about-sheet-body"></div>
         <div id="about-author-slot" class="about-author-slot">
-          <button id="auth-login-btn" class="about-author-link" type="button" title="管理者としてサインイン">Administrator</button>
-          <div id="auth-signed-in" class="about-author-signed hidden">
-            <span id="auth-user-label" class="auth-user-label"></span>
-            <button id="auth-logout-btn" class="about-author-link" type="button" title="サインアウト">ログアウト</button>
+          <div class="about-author-slot-bar">
+            <button id="auth-login-btn" class="about-author-link" type="button" title="管理者としてサインイン" aria-expanded="false" aria-controls="auth-inline-panel">Administrator</button>
+            <div id="auth-signed-in" class="about-author-signed hidden">
+              <span id="auth-user-label" class="auth-user-label"></span>
+              <button id="auth-logout-btn" class="about-author-link" type="button" title="サインアウト">ログアウト</button>
+            </div>
+          </div>
+          <div id="auth-inline-panel" class="auth-inline-panel hidden" role="region" aria-labelledby="auth-inline-title">
+            <div class="auth-inline-header">
+              <h3 id="auth-inline-title">Administrator</h3>
+              <button id="auth-inline-close" type="button" aria-label="ログインを閉じる">×</button>
+            </div>
+            <p class="auth-inline-note">Studio 関係者のみ。登録済みメールでサインインできます。</p>
+            <form id="auth-form" class="auth-form">
+              <label>方式
+                <select id="auth-mode">
+                  <option value="password">メール＋パスワード</option>
+                  <option value="magic">マジックリンク（メール）</option>
+                </select>
+              </label>
+              <label>メール
+                <input id="auth-email" type="email" required autocomplete="username">
+              </label>
+              <label id="auth-password-field">パスワード
+                <input id="auth-password" type="password" autocomplete="current-password">
+              </label>
+              <button type="submit" class="edit-primary">サインイン</button>
+            </form>
           </div>
         </div>
       </div>
@@ -499,38 +523,12 @@
 
     <div id="pin-stack-popover" class="pin-stack-popover hidden" role="tooltip" aria-hidden="true"></div>
 
-    <div id="auth-modal" class="auth-modal hidden" aria-hidden="true">
-      <div id="auth-modal-backdrop" class="auth-modal-backdrop"></div>
-      <div class="auth-modal-dialog" role="dialog" aria-labelledby="auth-modal-title">
-        <div class="auth-modal-header">
-          <h2 id="auth-modal-title">Administrator</h2>
-          <button id="auth-modal-close" type="button" aria-label="閉じる">×</button>
-        </div>
-        <p class="auth-modal-note">Studio 関係者のみ。登録済みメールでサインインできます。</p>
-        <form id="auth-form" class="auth-form">
-          <label>方式
-            <select id="auth-mode">
-              <option value="password">メール＋パスワード</option>
-              <option value="magic">マジックリンク（メール）</option>
-            </select>
-          </label>
-          <label>メール
-            <input id="auth-email" type="email" required autocomplete="username">
-          </label>
-          <label id="auth-password-field">パスワード
-            <input id="auth-password" type="password" autocomplete="current-password">
-          </label>
-          <button type="submit" class="edit-primary">サインイン</button>
-        </form>
-      </div>
-    </div>
-
     <script>
       window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/";
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
     <script src="js/config/supabase-config.local.js" onerror="console.info('[sanya] supabase-config.local.js なし（シート読込フォールバック）')"></script>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
-    <script type="module" src="js/main.js?v=239"></script>
+    <script type="module" src="js/main.js?v=240"></script>
   </body>
 </html>

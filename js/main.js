@@ -13,7 +13,7 @@ import {
 import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=5";
 import { setupHomeButton } from "./ui/home.js?v=2";
 import { setupArchiveList } from "./ui/archive-list.js?v=7";
-import { setupAboutSheet } from "./ui/about.js?v=2";
+import { setupAboutSheet } from "./ui/about.js?v=3";
 import { setupHelpSheet } from "./ui/help-sheet.js?v=6";
 import { setupTimeline } from "./ui/timeline.js?v=2";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
