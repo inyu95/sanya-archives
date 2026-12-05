@@ -166,7 +166,7 @@ a:focus-visible {
   width: min(100%, 560px);
   text-align: center;
   pointer-events: none;
-  transition: gap 0.55s var(--ease-apple);
+  transition: gap 0.9s var(--ease-apple);
 }
 
 #startup-title.startup-map-ready .startup-brand {
@@ -189,7 +189,7 @@ a:focus-visible {
   line-height: 1.05;
   color: rgba(255, 255, 255, 0.82);
   opacity: 0;
-  transition: font-size 0.55s var(--ease-apple);
+  transition: font-size 0.9s var(--ease-apple);
 }
 
 #startup-title .startup-title-main {
@@ -200,7 +200,7 @@ a:focus-visible {
   letter-spacing: 0.1em;
   line-height: 1.12;
   opacity: 0;
-  transition: font-size 0.55s var(--ease-apple);
+  transition: font-size 0.9s var(--ease-apple);
 }
 
 #startup-title.startup-map-ready .startup-title-main {
@@ -216,7 +216,7 @@ a:focus-visible {
   line-height: 1.25;
   color: rgba(255, 255, 255, 0.92);
   opacity: 0;
-  transition: font-size 0.55s var(--ease-apple);
+  transition: font-size 0.9s var(--ease-apple);
 }
 
 #startup-title.startup-map-ready .startup-title-tagline {
@@ -256,7 +256,7 @@ a:focus-visible {
 }
 
 @keyframes startupBtnReveal {
-  from { opacity: 0; transform: translateY(18px); }
+  from { opacity: 0; transform: translateY(26px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -298,12 +298,31 @@ a:focus-visible {
 .startup-actions {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-rows: 0fr;
+  width: min(100%, 560px);
+  margin-top: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.95s var(--ease-apple),
+    margin-top 0.95s var(--ease-apple),
+    opacity 0.8s var(--ease-apple) 0.1s;
+}
+
+#startup-title.startup-map-ready .startup-actions {
+  grid-template-rows: 1fr;
+  margin-top: 28px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.startup-actions-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(100%, 560px);
-  margin-top: 28px;
-  pointer-events: auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .startup-mode-actions {
@@ -640,13 +659,13 @@ a:focus-visible {
 
 #startup-title.startup-map-ready .startup-mode-btn,
 #startup-title.startup-map-ready .startup-about-btn {
-  animation: startupBtnReveal 0.7s var(--ease-apple) both;
+  animation: startupBtnReveal 1s var(--ease-apple) both;
 }
 
-#startup-title.startup-map-ready .startup-mode-btn:nth-child(1) { animation-delay: 0.18s; }
-#startup-title.startup-map-ready .startup-mode-btn:nth-child(2) { animation-delay: 0.28s; }
-#startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(1) { animation-delay: 0.38s; }
-#startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(2) { animation-delay: 0.46s; }
+#startup-title.startup-map-ready .startup-mode-btn:nth-child(1) { animation-delay: 0.28s; }
+#startup-title.startup-map-ready .startup-mode-btn:nth-child(2) { animation-delay: 0.4s; }
+#startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(1) { animation-delay: 0.54s; }
+#startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(2) { animation-delay: 0.64s; }
 
 /* 短い画面：タイトルを抑え、カードの縦幅を圧縮して一塊で収める */
 @media (max-height: 700px) {
@@ -659,7 +678,7 @@ a:focus-visible {
     font-size: clamp(24px, 4vw, 34px);
   }
 
-  .startup-actions {
+  #startup-title.startup-map-ready .startup-actions {
     margin-top: 16px;
   }
 
@@ -3853,6 +3872,9 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
 
   .startup-actions {
     width: min(100%, 360px);
+  }
+
+  #startup-title.startup-map-ready .startup-actions {
     margin-top: 20px;
   }
 

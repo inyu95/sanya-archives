@@ -118,7 +118,8 @@ function updateStartupSelectionUI() {
     dom.startupLoading.classList.toggle("is-ready", ready);
   }
   if (dom.startupActions) {
-    dom.startupActions.hidden = !ready;
+    dom.startupActions.hidden = false;
+    dom.startupActions.setAttribute("aria-hidden", ready ? "false" : "true");
   }
   if (dom.startupTitle) {
     dom.startupTitle.classList.toggle("startup-map-ready", ready);

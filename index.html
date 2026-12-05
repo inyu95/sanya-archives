@@ -75,43 +75,45 @@
           </div>
           <p id="startup-loading" class="startup-loading" aria-live="polite">読み込み中…</p>
         </div>
-        <div class="startup-actions" hidden>
-          <div class="startup-mode-actions">
-            <button id="mode-select-life" type="button" class="startup-mode-btn" disabled aria-disabled="true">
-              <span class="startup-mode-btn-media mode-preview mode-preview--life" aria-hidden="true">
-                <span class="mp-city"></span>
-                <span class="mp-ui mp-ui-search"></span>
-                <span class="mp-ui mp-ui-toggle"><span></span><span></span></span>
-                <span class="mp-ui mp-ui-filter"><span></span><span></span><span></span></span>
-                <span class="mp-pin" style="--x: 30%; --y: 52%; --c: #e8833a;"><img src="assets/icons/食べる.png" alt=""></span>
-                <span class="mp-pin" style="--x: 48%; --y: 36%; --c: #3a8ee8;"><img src="assets/icons/寝る.png" alt=""></span>
-                <span class="mp-pin" style="--x: 63%; --y: 58%; --c: #4fb06a;"><img src="assets/icons/働く.png" alt=""></span>
-                <span class="mp-pin" style="--x: 77%; --y: 40%; --c: #c25bc9;"><img src="assets/icons/集う.png" alt=""></span>
-                <span class="mp-pin" style="--x: 86%; --y: 66%; --c: #d9b23a;"><img src="assets/icons/呑む.png" alt=""></span>
-              </span>
-              <span class="startup-mode-btn-copy">
-                <span class="startup-mode-btn-label">生活史編</span>
-                <span class="startup-mode-btn-desc">山谷地域の生活の記録<br>（生活行為、3Dスキャン、インタビュー他）</span>
-              </span>
-            </button>
-            <button id="mode-select-memory" type="button" class="startup-mode-btn" disabled aria-disabled="true">
-              <span class="startup-mode-btn-media mode-preview mode-preview--memory" aria-hidden="true">
-                <span class="mp-city"></span>
-                <span class="mp-ui mp-ui-toggle"><span></span><span></span></span>
-                <span class="mp-photo-pin" style="--x: 18%; --y: 30%;"><img src="assets/memories/寿楽.jpg" alt=""></span>
-                <span class="mp-photo-pin" style="--x: 84%; --y: 26%;"><img src="assets/memories/羊華堂洋品店.jpg" alt=""></span>
-                <span class="mp-photo-pin" style="--x: 80%; --y: 70%;"><img src="assets/memories/あさひ食堂1.jpg" alt=""></span>
-                <span class="mp-overlay"><img src="assets/memories/泪橋交差点1.jpg" alt=""></span>
-              </span>
-              <span class="startup-mode-btn-copy">
-                <span class="startup-mode-btn-label">記憶編</span>
-                <span class="startup-mode-btn-desc">山谷地域の過去と現代の風景<br>（過去写真）</span>
-              </span>
-            </button>
-          </div>
-          <div class="startup-secondary-actions">
-            <button id="startup-about-btn" type="button" class="startup-about-btn">山谷アーカイブについて</button>
-            <button id="startup-timeline-btn" type="button" class="startup-about-btn">山谷地域の歴史</button>
+        <div class="startup-actions" aria-hidden="true">
+          <div class="startup-actions-body">
+            <div class="startup-mode-actions">
+              <button id="mode-select-life" type="button" class="startup-mode-btn" disabled aria-disabled="true">
+                <span class="startup-mode-btn-media mode-preview mode-preview--life" aria-hidden="true">
+                  <span class="mp-city"></span>
+                  <span class="mp-ui mp-ui-search"></span>
+                  <span class="mp-ui mp-ui-toggle"><span></span><span></span></span>
+                  <span class="mp-ui mp-ui-filter"><span></span><span></span><span></span></span>
+                  <span class="mp-pin" style="--x: 30%; --y: 52%; --c: #e8833a;"><img src="assets/icons/食べる.png" alt=""></span>
+                  <span class="mp-pin" style="--x: 48%; --y: 36%; --c: #3a8ee8;"><img src="assets/icons/寝る.png" alt=""></span>
+                  <span class="mp-pin" style="--x: 63%; --y: 58%; --c: #4fb06a;"><img src="assets/icons/働く.png" alt=""></span>
+                  <span class="mp-pin" style="--x: 77%; --y: 40%; --c: #c25bc9;"><img src="assets/icons/集う.png" alt=""></span>
+                  <span class="mp-pin" style="--x: 86%; --y: 66%; --c: #d9b23a;"><img src="assets/icons/呑む.png" alt=""></span>
+                </span>
+                <span class="startup-mode-btn-copy">
+                  <span class="startup-mode-btn-label">生活史編</span>
+                  <span class="startup-mode-btn-desc">山谷地域の生活の記録<br>（生活行為、3Dスキャン、インタビュー他）</span>
+                </span>
+              </button>
+              <button id="mode-select-memory" type="button" class="startup-mode-btn" disabled aria-disabled="true">
+                <span class="startup-mode-btn-media mode-preview mode-preview--memory" aria-hidden="true">
+                  <span class="mp-city"></span>
+                  <span class="mp-ui mp-ui-toggle"><span></span><span></span></span>
+                  <span class="mp-photo-pin" style="--x: 18%; --y: 30%;"><img src="assets/memories/寿楽.jpg" alt=""></span>
+                  <span class="mp-photo-pin" style="--x: 84%; --y: 26%;"><img src="assets/memories/羊華堂洋品店.jpg" alt=""></span>
+                  <span class="mp-photo-pin" style="--x: 80%; --y: 70%;"><img src="assets/memories/あさひ食堂1.jpg" alt=""></span>
+                  <span class="mp-overlay"><img src="assets/memories/泪橋交差点1.jpg" alt=""></span>
+                </span>
+                <span class="startup-mode-btn-copy">
+                  <span class="startup-mode-btn-label">記憶編</span>
+                  <span class="startup-mode-btn-desc">山谷地域の過去と現代の風景<br>（過去写真）</span>
+                </span>
+              </button>
+            </div>
+            <div class="startup-secondary-actions">
+              <button id="startup-about-btn" type="button" class="startup-about-btn">山谷アーカイブについて</button>
+              <button id="startup-timeline-btn" type="button" class="startup-about-btn">山谷地域の歴史</button>
+            </div>
           </div>
         </div>
       </div>

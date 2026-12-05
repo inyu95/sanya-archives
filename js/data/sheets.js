@@ -18,7 +18,7 @@ import { loadMemoryData } from "../memory/memory-data.js";
 import {
   refreshMemoryModeIfActive,
   setStartupPinDataReady
-} from "../modes/mode-switcher.js?v=8";
+} from "../modes/mode-switcher.js?v=9";
 import { preloadPinArt } from "../pins/pins.js?v=2";
 import { parseGvizRows } from "../utils/gviz.js";
 import { state } from "../state.js";

@@ -26,7 +26,7 @@ import {
   syncModeAfterDataLoad,
   syncMemoryTownAppearance,
   setStartupMapTilesReady
-} from "./modes/mode-switcher.js?v=8";
+} from "./modes/mode-switcher.js?v=9";
 import {
   handleMemoryEntityClick,
   isMemoryEntity,
