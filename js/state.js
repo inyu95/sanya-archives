@@ -56,8 +56,6 @@ export const state = {
   mapGeometryReady: false,
   historicalImageryLayer: null,
   historicalMapActive: false,
-  historicalCameraSaved: null,
-  historicalCameraClamp: null,
   selectedPinEntity: null,
   savedCameraView: null,
   isCameraZoomed: false

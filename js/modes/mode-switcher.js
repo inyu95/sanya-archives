@@ -7,7 +7,7 @@ import { state } from "../state.js";
 import { setStatus } from "../ui/status.js?v=2";
 import { hidePinInfo, closePhotoLightboxIfOpen, resetCameraZoomState } from "../info-panel.js?v=2";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
-import { flyToSanyaDistrict, renderPins } from "../pins/pins.js?v=2";
+import { flyToSanyaDistrict, renderPins } from "../pins/pins.js?v=3";
 import {
   renderMemoryPins,
   flyToMemoryPhotos,
@@ -20,8 +20,9 @@ import {
   getCurrentMapYear,
   syncMapDisplayMode,
   updateMapGeometrySwitcherUI
-} from "../imagery/historical-maps.js?v=145";
+} from "../imagery/historical-maps.js?v=146";
 import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=2";
+import { syncMapControlsVisibility } from "../ui/map-controls.js?v=2";
 import {
   syncPlaceLabelsVisibility,
   revealPlaceLabels
@@ -273,6 +274,7 @@ export function setAppMode(mode, opts) {
   setElementHidden(dom.mapGeometrySwitcher, state.appMode !== "life");
   updateMapGeometrySwitcherUI();
   syncToolbarMetaActionsVisibility();
+  syncMapControlsVisibility();
   // 生活史の初回演出中は revealPlaceLabels が担当（ここで alpha=1 に戻さない）
   if (state.appMode === "memory" || state.placeLabelsIntroDone) {
     syncPlaceLabelsVisibility();
@@ -305,6 +307,7 @@ export function setupModeSwitcher() {
   setElementHidden(dom.mapGeometrySwitcher, true);
   updateLifeChrome(false);
   syncToolbarMetaActionsVisibility();
+  syncMapControlsVisibility();
   syncPlaceLabelsVisibility();
 
   if (dom.modeSelectLife) {

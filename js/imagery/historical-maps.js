@@ -8,9 +8,7 @@ import {
   GOOGLE_MAPS_2D_LABELS_ASSET_ID,
   GOOGLE_MAPS_2D_SATELLITE_ASSET_ID,
   HISTORICAL_MAP_BRIGHTNESS,
-  HISTORICAL_MAP_FALLBACK_BOUNDS,
   HISTORICAL_MAP_GAMMA,
-  HISTORICAL_MAP_MAX_CAMERA_DISTANCE,
   HISTORICAL_MAP_MAX_ZOOM_LEVEL
 } from "../config/constants.js?v=5";
 
@@ -42,8 +40,8 @@ const GOOGLE_2D_LAYER_OPTIONS = {
 
 const google2dLayers = { satellite: null, labels: null };
 const google2dLayerPromises = { satellite: null, labels: null };
-/** 2D 航空写真上の道路名・施設情報レイヤーを出すか（チェックボックス連動） */
-let google2dLabelsEnabled = true;
+/** 2D 航空写真上の道路名・施設情報レイヤーを出すか（チェックボックス連動・初期はオフ） */
+let google2dLabelsEnabled = false;
 
 /**
  * 地理院タイルの実撮影期間（photoStart〜photoEnd）。
@@ -155,11 +153,6 @@ function materializeLayerConfig(layer, year) {
   };
 }
 
-function getHistoricalMapRectangle() {
-  const b = HISTORICAL_MAP_FALLBACK_BOUNDS;
-  return Cesium.Rectangle.fromDegrees(b.west, b.south, b.east, b.north);
-}
-
 function ensureDefaultImageryLayer() {
   if (!state.viewer || state.defaultImageryLayer) return;
   const layers = state.viewer.imageryLayers;
@@ -238,13 +231,12 @@ function ensureGoogle2dLayer(kind) {
   return google2dLayerPromises[kind];
 }
 
-function createGsiUrlTemplateProvider(config, rectangle) {
+function createGsiUrlTemplateProvider(config) {
   return new Cesium.UrlTemplateImageryProvider({
     url: GSI_TILE_BASE + config.id + "/{z}/{x}/{y}." + config.ext,
     minimumLevel: config.min,
     maximumLevel: Math.min(config.max, HISTORICAL_MAP_MAX_ZOOM_LEVEL),
     tilingScheme: new Cesium.WebMercatorTilingScheme(),
-    rectangle: rectangle,
     credit: "国土地理院"
   });
 }
@@ -266,10 +258,10 @@ function wrapImageryProviderWithFallback(primary, fallback) {
   return wrapper;
 }
 
-function createGsiProvider(config, rectangle) {
-  const primary = createGsiUrlTemplateProvider(config, rectangle);
+function createGsiProvider(config) {
+  const primary = createGsiUrlTemplateProvider(config);
   if (!config.fallback) return primary;
-  const fallback = createGsiUrlTemplateProvider(config.fallback, rectangle);
+  const fallback = createGsiUrlTemplateProvider(config.fallback);
   return wrapImageryProviderWithFallback(primary, fallback);
 }
 
@@ -291,99 +283,6 @@ function removeHistoricalLayers() {
   }
 }
 
-function isCartographicInRectangle(carto, rectangle) {
-  return carto.longitude >= rectangle.west
-    && carto.longitude <= rectangle.east
-    && carto.latitude >= rectangle.south
-    && carto.latitude <= rectangle.north;
-}
-
-function getViewCenterCartographic(viewer) {
-  const scene = viewer.scene;
-  const canvas = scene.canvas;
-  const center = new Cesium.Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2);
-
-  if (scene.mode === Cesium.SceneMode.SCENE3D) {
-    const picked = scene.pickPosition(center);
-    if (Cesium.defined(picked)) {
-      return Cesium.Cartographic.fromCartesian(picked);
-    }
-  }
-
-  const ray = viewer.camera.getPickRay(center);
-  if (!ray) return null;
-
-  const hit = scene.globe.pick(ray, scene);
-  if (!hit) return null;
-
-  return Cesium.Cartographic.fromCartesian(hit);
-}
-
-function clampCameraToRectangle(viewer) {
-  const carto = viewer.camera.positionCartographic;
-  if (!carto) return;
-
-  const rectangle = getHistoricalMapRectangle();
-  if (isCartographicInRectangle(carto, rectangle)) return;
-
-  const viewCenter = getViewCenterCartographic(viewer);
-  if (viewCenter && isCartographicInRectangle(viewCenter, rectangle)) return;
-
-  const lon = Cesium.Math.clamp(carto.longitude, rectangle.west, rectangle.east);
-  const lat = Cesium.Math.clamp(carto.latitude, rectangle.south, rectangle.north);
-  const camera = viewer.camera;
-  camera.setView({
-    destination: Cesium.Cartesian3.fromRadians(lon, lat, carto.height),
-    orientation: {
-      heading: camera.heading,
-      pitch: camera.pitch,
-      roll: camera.roll
-    }
-  });
-}
-
-function applyHistoricalCameraConstraints(viewer) {
-  const controller = viewer.scene.screenSpaceCameraController;
-
-  if (!state.historicalCameraSaved) {
-    state.historicalCameraSaved = {
-      maximumZoomDistance: controller.maximumZoomDistance,
-      minimumZoomDistance: controller.minimumZoomDistance,
-      enableCollisionDetection: controller.enableCollisionDetection
-    };
-  }
-
-  controller.maximumZoomDistance = HISTORICAL_MAP_MAX_CAMERA_DISTANCE;
-  controller.minimumZoomDistance = 50;
-  controller.enableCollisionDetection = false;
-
-  if (state.historicalCameraClamp) {
-    viewer.camera.moveEnd.removeEventListener(state.historicalCameraClamp);
-  }
-
-  state.historicalCameraClamp = function () {
-    clampCameraToRectangle(viewer);
-  };
-  viewer.camera.moveEnd.addEventListener(state.historicalCameraClamp);
-}
-
-function restoreCameraConstraints(viewer) {
-  const controller = viewer.scene.screenSpaceCameraController;
-
-  if (state.historicalCameraClamp) {
-    viewer.camera.moveEnd.removeEventListener(state.historicalCameraClamp);
-    state.historicalCameraClamp = null;
-  }
-
-  if (state.historicalCameraSaved) {
-    controller.maximumZoomDistance = state.historicalCameraSaved.maximumZoomDistance;
-    controller.minimumZoomDistance = state.historicalCameraSaved.minimumZoomDistance;
-    // Photorealistic 3D では衝突オンだとチルトが押し戻されるため、常にオフへ戻す
-    controller.enableCollisionDetection = false;
-    state.historicalCameraSaved = null;
-  }
-}
-
 function setModernView() {
   const viewer = state.viewer;
   if (!viewer) return;
@@ -393,7 +292,6 @@ function setModernView() {
 
   ensureDefaultImageryLayer();
   removeHistoricalLayers();
-  restoreCameraConstraints(viewer);
   showDefaultImageryLayer();
 
   if (state.mapGeometryMode === "2d") {
@@ -459,70 +357,28 @@ function showModernGeometry() {
   }
 }
 
-function mountHistoricalImageryLayer(viewer, config, options) {
-  const rectangle = getHistoricalMapRectangle();
+function mountHistoricalImageryLayer(viewer, config) {
   removeHistoricalImageryOnly();
   // Cesium 標準地図を下敷きにし、空中写真の端ピクセルが伸びるのを防ぐ
   showDefaultImageryLayer();
-  state.historicalImageryLayer = viewer.imageryLayers.addImageryProvider(createGsiProvider(config, rectangle));
+  // 範囲を限定しないため、引いた視点で最小ズームの地理院タイルを大量に要求しないよう、
+  // 地形レベルが地理院タイルの最小ズーム相当に満たないときはこの層を描かない（標準地図が見える）
+  state.historicalImageryLayer = new Cesium.ImageryLayer(createGsiProvider(config), {
+    minimumTerrainLevel: Math.max(0, config.min - 1)
+  });
+  viewer.imageryLayers.add(state.historicalImageryLayer);
   state.historicalImageryLayer.alpha = 1.0;
   state.historicalImageryLayer.brightness = HISTORICAL_MAP_BRIGHTNESS;
   state.historicalImageryLayer.gamma = HISTORICAL_MAP_GAMMA;
   state.historicalMapActive = true;
-  if (!options || !options.skipCameraClamp) {
-    clampCameraToRectangle(viewer);
-  }
   refreshPinsForMapMode();
   viewer.scene.requestRender();
-}
-
-function isCameraInHistoricalArea(viewer, rectangle) {
-  const carto = viewer.camera.positionCartographic;
-  if (!carto) return false;
-  return carto.longitude >= rectangle.west
-    && carto.longitude <= rectangle.east
-    && carto.latitude >= rectangle.south
-    && carto.latitude <= rectangle.north
-    && carto.height <= HISTORICAL_MAP_MAX_CAMERA_DISTANCE * 1.2;
-}
-
-function isCameraViewingHistoricalArea(viewer, rectangle) {
-  if (isCameraInHistoricalArea(viewer, rectangle)) return true;
-
-  const viewCenter = getViewCenterCartographic(viewer);
-  return viewCenter !== null && isCartographicInRectangle(viewCenter, rectangle);
-}
-
-function flyToHistoricalArea(viewer, rectangle, onComplete) {
-  const camera = viewer.camera;
-  const carto = camera.positionCartographic;
-  const center = Cesium.Rectangle.center(rectangle);
-  const height = carto
-    ? Cesium.Math.clamp(carto.height, 50, HISTORICAL_MAP_MAX_CAMERA_DISTANCE)
-    : HISTORICAL_MAP_MAX_CAMERA_DISTANCE * 0.5;
-
-  viewer.camera.cancelFlight();
-  viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromRadians(center.longitude, center.latitude, height),
-    orientation: {
-      heading: camera.heading,
-      pitch: camera.pitch,
-      roll: camera.roll
-    },
-    duration: 0.8,
-    complete: onComplete,
-    cancel: onComplete
-  });
 }
 
 function setHistoricalView(year) {
   const viewer = state.viewer;
   const config = resolveLayerForYear(year);
   if (!viewer || !config) return;
-
-  const rectangle = getHistoricalMapRectangle();
-  const wasActive = state.historicalMapActive;
-  const preserveCamera = wasActive || isCameraViewingHistoricalArea(viewer, rectangle);
 
   state.historicalMapActive = true;
   invalidatePinHeightCache();
@@ -534,16 +390,7 @@ function setHistoricalView(year) {
   viewer.scene.globe.depthTestAgainstTerrain = false;
   viewer.scene.globe.baseColor = Cesium.Color.BLACK;
   showDefaultImageryLayer();
-  applyHistoricalCameraConstraints(viewer);
-
-  if (!preserveCamera) {
-    flyToHistoricalArea(viewer, rectangle, function () {
-      mountHistoricalImageryLayer(viewer, config);
-    });
-    return;
-  }
-
-  mountHistoricalImageryLayer(viewer, config, { skipCameraClamp: true });
+  mountHistoricalImageryLayer(viewer, config);
 }
 
 export function applyHistoricalMapLayer(year) {

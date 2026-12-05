@@ -10,7 +10,7 @@ import {
   ASSETS_ICONS_BASE
 } from "../config/constants.js?v=2";
 import { state } from "../state.js";
-import { createPinCircleImageDataUrl, createPinWithStemImageDataUrl } from "./pin-art.js?v=2";
+import { createPinCircleImageDataUrl } from "./pin-art.js?v=2";
 import {
   resolveHeights,
   getQuickHeights,
@@ -22,13 +22,22 @@ let pinRenderGeneration = 0;
 let pinRevealRaf = 0;
 
 /**
+ * 平面の地図（2D の航空写真・過去の年代地図）か。
+ * 記憶編は常に現代の 3D なので対象外。ピン高さ・深度の判定に使う。
+ */
+export function isFlatMapView() {
+  if (state.appMode === "memory") return false;
+  return Boolean(state.historicalMapActive) || state.mapGeometryMode === "2d";
+}
+
+/**
  * disableDepthTestDistance: Infinity は VS で深度を near 平面に潰すため、
  * ピン同士の前後が追加順になり崩れる（Cesium #6838）。
  * 深度テストを有効にし、細い eyeOffset だけメッシュとの z-fight を和らげる。
  * Google 3D 未描画時のみ一時的に Infinity（タイル到着後に再配置）。
  */
 export function getPinDepthTestDistance() {
-  if (state.mapGeometryMode === "2d") {
+  if (isFlatMapView()) {
     return 0;
   }
   if (state.usesGoogle3DTiles && !state.google3dTilesPainted) {
@@ -144,37 +153,7 @@ function updatePolePinHeights(pinDataList, heights) {
   }
 }
 
-/** Cesium 2D モード専用: 画面上の茎付きビルボード */
-function addScreenFlatPin(pin, props, layers, onDone, generation) {
-  const surfacePos = Cesium.Cartesian3.fromDegrees(pin.lon, pin.lat);
-  createPinWithStemImageDataUrl(pin.name, layers, function (dataUrl, totalHeight) {
-    if (generation !== pinRenderGeneration) {
-      if (onDone) onDone(null);
-      return;
-    }
-    const entity = state.viewer.entities.add({
-      name: pin.name,
-      position: surfacePos,
-      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-      billboard: {
-        image: dataUrl,
-        width: PIN_CIRCLE_SIZE,
-        height: totalHeight,
-        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-        sizeInMeters: false,
-        disableDepthTestDistance: getPinDepthTestDistance(),
-        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-        eyeOffset: pinMeshClearanceEyeOffset(),
-        color: Cesium.Color.WHITE.withAlpha(0)
-      },
-      properties: props
-    });
-    if (onDone) onDone(entity);
-  });
-}
-
-/** 3D / 歴史地図: メートル単位のポール（3D と同じ見た目） */
+/** 円の頭＋茎のポールピン（2D・3D 共通） */
 function addPolePin(pin, groundH, props, layers, onDone, generation) {
   const groundPos = Cesium.Cartesian3.fromDegrees(pin.lon, pin.lat, groundH);
   const topPos = Cesium.Cartesian3.fromDegrees(pin.lon, pin.lat, groundH + PIN_POLE_HEIGHT_METERS);
@@ -213,7 +192,7 @@ function addPolePin(pin, groundH, props, layers, onDone, generation) {
   });
 }
 
-function addPhotoPin(pin, groundH, onDone, generation, scene2D) {
+function addPhotoPin(pin, groundH, onDone, generation) {
   const props = {
     image: pin.image || "",
     images: pin.images || [],
@@ -229,14 +208,7 @@ function addPhotoPin(pin, groundH, onDone, generation, scene2D) {
     lat: pin.lat
   };
 
-  const layers = buildPinLayers(pin);
-
-  if (scene2D) {
-    addScreenFlatPin(pin, props, layers, onDone, generation);
-    return;
-  }
-
-  addPolePin(pin, groundH, props, layers, onDone, generation);
+  addPolePin(pin, groundH, props, buildPinLayers(pin), onDone, generation);
 }
 
 export function refreshPinsForMapMode() {
@@ -269,9 +241,8 @@ export function preloadPinArt(pinDataList) {
 export function renderPins(pinDataList, onComplete) {
   const generation = ++pinRenderGeneration;
   cancelPinReveal();
-  const scene2D = state.viewer.scene.mode === Cesium.SceneMode.SCENE2D;
-  const historicalFlat = state.historicalMapActive || state.mapGeometryMode === "2d";
-  const flatHeights = scene2D || historicalFlat;
+  const flatHeights = isFlatMapView()
+    || state.viewer.scene.mode === Cesium.SceneMode.SCENE2D;
   state.viewer.entities.removeAll();
   if (pinDataList.length === 0) {
     if (onComplete) onComplete();
@@ -292,7 +263,7 @@ export function renderPins(pinDataList, onComplete) {
           state.viewer.scene.requestRender();
           if (onComplete) onComplete();
         }
-      }, generation, scene2D);
+      }, generation);
     }
   }
 
@@ -303,7 +274,6 @@ export function renderPins(pinDataList, onComplete) {
   if (needsHeightSampling(pinDataList, flatHeights)) {
     resolveHeights(pinDataList, flatHeights).then(function (heights) {
       if (generation !== pinRenderGeneration) return;
-      if (scene2D) return;
       updatePolePinHeights(pinDataList, heights);
       state.viewer.scene.requestRender();
     }).catch(function (err) {

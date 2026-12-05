@@ -136,63 +136,91 @@ a:focus-visible {
   z-index: 0;
 }
 
-.startup-brand {
+/* タイトル＋モード選択をひと塊として画面中央に置く */
+.startup-stage {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
   z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 22px;
-  width: min(100% - 40px, 640px);
-  text-align: center;
-  transform: translate(-50%, -50%);
-  transition: transform 0.75s var(--ease-apple);
+  justify-content: center;
+  gap: 0;
+  padding:
+    max(28px, env(safe-area-inset-top, 0px))
+    24px
+    max(56px, calc(28px + env(safe-area-inset-bottom, 0px)));
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
   pointer-events: none;
 }
 
+.startup-brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 560px);
+  text-align: center;
+  pointer-events: none;
+  transition: gap 0.55s var(--ease-apple);
+}
+
 #startup-title.startup-map-ready .startup-brand {
-  transform: translate(-50%, calc(-50% - 4.75rem));
+  gap: 14px;
 }
 
 .startup-title-stack {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 #startup-title .startup-title-sub {
   margin: 0;
   font-family: "Times New Roman", Georgia, serif;
-  font-size: clamp(13px, 1.45vw, 16px);
+  font-size: clamp(12px, 1.3vw, 15px);
   font-weight: 400;
   letter-spacing: 0.22em;
   line-height: 1.05;
   color: rgba(255, 255, 255, 0.82);
   opacity: 0;
+  transition: font-size 0.55s var(--ease-apple);
 }
 
 #startup-title .startup-title-main {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(34px, 5.8vw, 64px);
+  font-size: clamp(32px, 5.2vw, 56px);
   font-weight: 600;
   letter-spacing: 0.1em;
-  line-height: 1.1;
+  line-height: 1.12;
   opacity: 0;
+  transition: font-size 0.55s var(--ease-apple);
+}
+
+#startup-title.startup-map-ready .startup-title-main {
+  font-size: clamp(28px, 4.2vw, 44px);
 }
 
 #startup-title .startup-title-tagline {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(15px, 2vw, 21px);
+  font-size: clamp(14px, 1.7vw, 18px);
   font-weight: 400;
   letter-spacing: 0.18em;
-  line-height: 1.2;
+  line-height: 1.25;
   color: rgba(255, 255, 255, 0.92);
   opacity: 0;
+  transition: font-size 0.55s var(--ease-apple);
+}
+
+#startup-title.startup-map-ready .startup-title-tagline {
+  font-size: clamp(13px, 1.45vw, 16px);
 }
 
 #startup-title.visible {
@@ -234,7 +262,7 @@ a:focus-visible {
 
 .startup-loading {
   margin: 0;
-  min-height: 1.4em;
+  min-height: 1.35em;
   font-size: 13px;
   letter-spacing: 0.06em;
   color: rgba(255, 255, 255, 0.78);
@@ -248,8 +276,8 @@ a:focus-visible {
 
 .startup-bg-credit {
   position: absolute;
-  right: 16px;
-  bottom: 14px;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
   z-index: 1;
   margin: 0;
   max-width: min(90vw, 420px);
@@ -268,39 +296,37 @@ a:focus-visible {
 }
 
 .startup-actions {
-  position: absolute;
-  top: calc(50% + 0.9rem);
-  left: 50%;
+  position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(100% - 40px, 640px);
-  transform: translateX(-50%);
+  width: min(100%, 560px);
+  margin-top: 28px;
   pointer-events: auto;
 }
 
 .startup-mode-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: stretch;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
 }
 
 .startup-mode-btn {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 290px;
-  min-height: 88px;
-  padding: 16px 20px 18px;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: var(--radius-lg);
-  background: rgba(20, 22, 24, 0.42);
+  background: rgba(20, 22, 24, 0.48);
   color: #fff;
   text-align: center;
   cursor: pointer;
@@ -310,15 +336,225 @@ a:focus-visible {
   opacity: 0;
 }
 
+.startup-mode-btn-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- モード選択のミニ画面（HTML/CSS で各モードの UI を縮小再現） ---------- */
+.mode-preview {
+  position: relative;
+  isolation: isolate;
+  text-shadow: none;
+}
+
+.mode-preview .mp-city {
+  position: absolute;
+  inset: -20%;
+  transform: perspective(260px) rotateX(38deg) scale(1.05);
+  transform-origin: 50% 60%;
+  transition: transform 0.45s var(--ease-apple);
+}
+
+.mode-preview--life .mp-city {
+  background:
+    linear-gradient(90deg, transparent 0 46%, #f4f1ea 46% 49%, transparent 49%),
+    linear-gradient(0deg, transparent 0 58%, #f4f1ea 58% 61%, transparent 61%),
+    repeating-linear-gradient(90deg, transparent 0 22px, #e3dfd6 22px 25px),
+    repeating-linear-gradient(0deg, transparent 0 16px, #e3dfd6 16px 19px),
+    radial-gradient(circle at 20% 30%, #b9cf9f 0 9%, transparent 10%),
+    radial-gradient(circle at 72% 78%, #b9cf9f 0 7%, transparent 8%),
+    conic-gradient(from 90deg at 50% 50%, #c9c3b8, #b8b1a6, #cfc8bc, #bdb6ab, #c9c3b8);
+}
+
+.mode-preview--life::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(190, 215, 240, 0.85) 0%, rgba(190, 215, 240, 0) 26%);
+  pointer-events: none;
+}
+
+.mode-preview--memory .mp-city {
+  background:
+    linear-gradient(90deg, transparent 0 46%, #3a3a40 46% 49%, transparent 49%),
+    linear-gradient(0deg, transparent 0 58%, #3a3a40 58% 61%, transparent 61%),
+    repeating-linear-gradient(90deg, transparent 0 22px, #26262b 22px 25px),
+    repeating-linear-gradient(0deg, transparent 0 16px, #26262b 16px 19px),
+    conic-gradient(from 90deg at 50% 50%, #4a4a52, #3c3c44, #50505a, #42424a, #4a4a52);
+  filter: brightness(0.7);
+}
+
+.mode-preview--memory::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(20, 24, 36, 0.9) 0%, rgba(20, 24, 36, 0) 30%),
+    radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+
+/* 画面 UI の気配（検索・モード切替・フィルター） */
+.mode-preview .mp-ui {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.mode-preview .mp-ui-search {
+  top: 9%;
+  left: 5%;
+  width: 26%;
+  height: 8%;
+}
+
+.mode-preview .mp-ui-toggle {
+  top: 9%;
+  left: 50%;
+  gap: 2px;
+  height: 8%;
+  padding: 1.5px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+}
+
+.mode-preview .mp-ui-toggle span {
+  width: 22px;
+  border-radius: 999px;
+}
+
+.mode-preview--life .mp-ui-toggle span:first-child,
+.mode-preview--memory .mp-ui-toggle span:last-child {
+  background: #1d1d1f;
+}
+
+.mode-preview--memory .mp-ui-toggle {
+  background: rgba(40, 40, 44, 0.85);
+}
+
+.mode-preview--memory .mp-ui-toggle span:last-child {
+  background: #f5f5f7;
+}
+
+.mode-preview .mp-ui-filter {
+  top: 21%;
+  left: 5%;
+  flex-direction: column;
+  gap: 3px;
+  width: 26%;
+  padding: 5px 6px;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.mode-preview .mp-ui-filter span {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.mode-preview .mp-ui-filter span:nth-child(2) { width: 70%; }
+.mode-preview .mp-ui-filter span:nth-child(3) { width: 85%; }
+
+/* 生活史編のピン：白い円＋生活行為アイコン＋色枠＋茎 */
+.mode-preview .mp-pin {
+  position: absolute;
+  z-index: 2;
+  left: var(--x);
+  top: var(--y);
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -100%);
+  transition: transform 0.35s var(--ease-apple);
+}
+
+.mode-preview .mp-pin::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1.5px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateX(-50%);
+}
+
+.mode-preview .mp-pin img {
+  display: block;
+  width: 70%;
+  height: 70%;
+  margin: 15%;
+  object-fit: contain;
+}
+
+/* 記憶編：写真ピンと、同アングルに重なる過去写真 */
+.mode-preview .mp-photo-pin {
+  position: absolute;
+  z-index: 2;
+  left: var(--x);
+  top: var(--y);
+  width: 30px;
+  height: 22px;
+  overflow: hidden;
+  border: 1.5px solid #f5f5f7;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+}
+
+.mode-preview .mp-photo-pin img,
+.mode-preview .mp-overlay img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.55) contrast(1.05);
+}
+
+.mode-preview .mp-overlay {
+  position: absolute;
+  z-index: 2;
+  top: 26%;
+  left: 50%;
+  width: 52%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 4px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  opacity: 0.94;
+  transition: transform 0.35s var(--ease-apple);
+}
+
+.startup-mode-btn-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 18px 18px;
+}
+
 .startup-mode-btn-label {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .startup-mode-btn-desc {
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.55;
   letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.76);
   font-weight: 400;
@@ -329,7 +565,19 @@ a:focus-visible {
   background: rgba(255, 255, 255, 0.26);
   border-color: rgba(255, 255, 255, 0.5);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.26);
-  transform: translateY(-3px) scale(1.03);
+  transform: translateY(-3px) scale(1.02);
+}
+
+.startup-mode-btn:hover:not(:disabled) .mp-city {
+  transform: perspective(260px) rotateX(38deg) scale(1.12);
+}
+
+.startup-mode-btn:hover:not(:disabled) .mp-pin {
+  transform: translate(-50%, -115%);
+}
+
+.startup-mode-btn:hover:not(:disabled) .mp-overlay {
+  transform: translateX(-50%) scale(1.05);
 }
 
 .startup-mode-btn:hover:not(:disabled) .startup-mode-btn-desc {
@@ -351,22 +599,33 @@ a:focus-visible {
 }
 
 .startup-secondary-actions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   justify-content: center;
   gap: 10px;
-  margin-top: 18px;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 22px;
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
 .startup-about-btn {
   margin: 0;
-  padding: 8px 18px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 20px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: var(--radius-pill);
-  background: rgba(20, 22, 24, 0.3);
+  background: rgba(20, 22, 24, 0.34);
   color: rgba(255, 255, 255, 0.92);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.04em;
+  text-align: center;
+  white-space: nowrap;
   cursor: pointer;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -389,6 +648,34 @@ a:focus-visible {
 #startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(1) { animation-delay: 0.38s; }
 #startup-title.startup-map-ready .startup-secondary-actions .startup-about-btn:nth-child(2) { animation-delay: 0.46s; }
 
+/* 短い画面：タイトルを抑え、カードの縦幅を圧縮して一塊で収める */
+@media (max-height: 700px) {
+  .startup-stage {
+    padding-top: max(16px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(40px, calc(16px + env(safe-area-inset-bottom, 0px)));
+  }
+
+  #startup-title.startup-map-ready .startup-title-main {
+    font-size: clamp(24px, 4vw, 34px);
+  }
+
+  .startup-actions {
+    margin-top: 16px;
+  }
+
+  .startup-mode-btn-media {
+    aspect-ratio: 2 / 1;
+  }
+
+  .startup-mode-btn-copy {
+    padding: 12px 14px 14px;
+  }
+
+  .startup-secondary-actions {
+    margin-top: 14px;
+  }
+}
+
 /* ==========================================================================
    Top center: モード切替（生活史編 / 記憶編）と 3D / 2D
    ========================================================================== */
@@ -399,7 +686,7 @@ a:focus-visible {
   transform: translateX(-50%);
   z-index: 45;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   pointer-events: none;
 }
@@ -614,6 +901,90 @@ body:not([data-app-mode="life"]):not([data-app-mode="memory"]) .cesium-viewer-to
 
 #camera-capture-btn.hidden {
   display: none;
+}
+
+/* ==========================================================================
+   Right: 北向き・現在地（Apple Maps 風）
+   ========================================================================== */
+.map-view-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.map-view-cluster-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* 画面右下に固定（3D/2D の下にぶら下げると地図ピンと重なるため） */
+.map-controls {
+  position: fixed;
+  right: var(--ui-margin);
+  bottom: calc(var(--sheet-bottom) + 8px);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* 詳細パネル表示中はパネル左へずらす */
+body:has(#side-panel:not(.hidden) #info-panel:not(.hidden)) .map-controls {
+  right: calc(var(--ui-margin) + var(--right-w) + 8px);
+}
+
+.map-controls.hidden {
+  display: none !important;
+}
+
+.map-control-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0.5px solid var(--glass-stroke);
+  border-radius: 50%;
+  background: var(--glass-bg);
+  color: var(--label-1);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  cursor: pointer;
+  transition: background 0.2s var(--ease-apple), color 0.2s, transform 0.2s;
+}
+
+.map-control-btn:hover {
+  background: var(--fill-1);
+}
+
+.map-control-btn.is-active {
+  color: #007aff;
+}
+
+.map-control-btn.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.map-compass-needle {
+  display: block;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.map-control-btn svg {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 /* Cesium 標準のツールバーボタン（全画面・ナビ説明）も同じ質感に揃える */
@@ -3455,6 +3826,79 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
     --sheet-bottom: 84px;
   }
 
+  .startup-stage {
+    justify-content: safe center;
+    padding:
+      max(20px, env(safe-area-inset-top, 0px))
+      16px
+      max(48px, calc(20px + env(safe-area-inset-bottom, 0px)));
+  }
+
+  .startup-brand {
+    width: min(100%, 360px);
+    gap: 14px;
+  }
+
+  #startup-title.startup-map-ready .startup-brand {
+    gap: 10px;
+  }
+
+  #startup-title .startup-title-main {
+    font-size: clamp(28px, 8vw, 40px);
+  }
+
+  #startup-title.startup-map-ready .startup-title-main {
+    font-size: clamp(24px, 7vw, 34px);
+  }
+
+  .startup-actions {
+    width: min(100%, 360px);
+    margin-top: 20px;
+  }
+
+  .startup-mode-actions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .startup-mode-btn-media {
+    aspect-ratio: 2 / 1;
+  }
+
+  .startup-mode-btn-copy {
+    gap: 4px;
+    padding: 12px 14px 14px;
+  }
+
+  .startup-mode-btn-label {
+    font-size: 15px;
+  }
+
+  .startup-mode-btn-desc {
+    font-size: 11px;
+  }
+
+  .startup-secondary-actions {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 16px;
+    gap: 8px;
+  }
+
+  .startup-about-btn {
+    padding: 9px 12px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  .startup-bg-credit {
+    right: 12px;
+    bottom: 10px;
+    font-size: 10px;
+  }
+
   /* 一段組み：左にモード切替・3D/2D、右にツールバー */
   .top-center {
     top: max(10px, env(safe-area-inset-top, 0px));
@@ -3596,6 +4040,30 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
     bottom: calc(var(--sheet-bottom) + 8px);
     font-size: 10px;
     padding: 4px 9px;
+  }
+
+  .map-view-cluster {
+    gap: 6px;
+  }
+
+  .map-view-cluster-row {
+    gap: 6px;
+  }
+
+  .map-controls {
+    right: var(--ui-margin);
+    bottom: calc(var(--sheet-bottom) + 8px);
+    gap: 6px;
+  }
+
+  /* モバイルは下シートなので、詳細パネル表示中も右端のまま */
+  body:has(#side-panel:not(.hidden) #info-panel:not(.hidden)) .map-controls {
+    right: var(--ui-margin);
+  }
+
+  .map-control-btn {
+    width: 36px;
+    height: 36px;
   }
 
   #year-filter-bar {

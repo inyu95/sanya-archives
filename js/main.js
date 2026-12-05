@@ -17,8 +17,9 @@ import { setupAboutSheet } from "./ui/about.js?v=2";
 import { setupTimeline } from "./ui/timeline.js?v=2";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
 import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=2";
-import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=145";
-import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=2";
+import { setupMapControls } from "./ui/map-controls.js?v=2";
+import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=146";
+import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=3";
 import { invalidatePinHeightCache } from "./pins/pin-heights.js";
 import {
   setupModeSwitcher,
@@ -519,6 +520,7 @@ function init() {
   setupModeSwitcher();
   setupPlaceLabels();
   setupMapGeometrySwitcher();
+  setupMapControls();
   setupCameraCapture();
   setupClickHandler();
   setupSearchBox();

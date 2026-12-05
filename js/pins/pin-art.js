@@ -1,9 +1,6 @@
 import {
   PIN_CIRCLE_SIZE,
-  PIN_RENDER_SCALE,
-  PIN_STEM_PIXEL_HEIGHT,
-  PIN_STEM_COLOR,
-  PIN_STEM_ALPHA
+  PIN_RENDER_SCALE
 } from "../config/constants.js?v=2";
 
 const DEFAULT_PIN_BORDER_COLOR = "#ffffff";
@@ -174,7 +171,6 @@ function layersCacheKey(layers) {
 }
 
 const circleImageCache = new Map();
-const stemImageCache = new Map();
 
 export function createPinCircleImageDataUrl(name, layers, callback) {
   // 見た目は layers（ラベル含む）で決まるので name はキャッシュキーに含めない
@@ -195,42 +191,6 @@ export function createPinCircleImageDataUrl(name, layers, callback) {
       totalHeight: clusterHeight
     };
     circleImageCache.set(key, result);
-    callback(result.dataUrl, result.totalHeight);
-  });
-}
-
-/** 2D モード用: 団子アイコン + 下方向の棒を 1 枚の画像にまとめる */
-export function createPinWithStemImageDataUrl(name, layers, callback) {
-  const key = PIN_ART_CACHE_VERSION + "::" + layersCacheKey(layers) + "::stem" + PIN_STEM_PIXEL_HEIGHT;
-  const cached = stemImageCache.get(key);
-  if (cached) {
-    callback(cached.dataUrl, cached.totalHeight);
-    return;
-  }
-
-  loadLayerImages(layers, function (normalized, images) {
-    const clusterHeight = getDangoHeight(normalized.length);
-    const stemH = PIN_STEM_PIXEL_HEIGHT;
-    const totalH = clusterHeight + stemH;
-    const surface = createHiDpiCanvas(PIN_CIRCLE_SIZE, totalH);
-    const ctx = surface.ctx;
-    const cx = PIN_CIRCLE_SIZE / 2;
-
-    ctx.strokeStyle = PIN_STEM_COLOR;
-    ctx.globalAlpha = PIN_STEM_ALPHA;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, clusterHeight);
-    ctx.lineTo(cx, totalH);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    drawDangoLayers(ctx, clusterHeight, name, normalized, images);
-    const result = {
-      dataUrl: surface.canvas.toDataURL("image/png"),
-      totalHeight: totalH
-    };
-    stemImageCache.set(key, result);
     callback(result.dataUrl, result.totalHeight);
   });
 }

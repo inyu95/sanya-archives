@@ -27,7 +27,6 @@ export const HISTORICAL_MAP_FALLBACK_BOUNDS = {
 };
 /** 地理院タイルの最大ズーム（seamlessphoto 等は z18 まで提供） */
 export const HISTORICAL_MAP_MAX_ZOOM_LEVEL = 18;
-export const HISTORICAL_MAP_MAX_CAMERA_DISTANCE = 3500;
 /** タイル読み込み前の地球色（暗すぎないベージュ系） */
 export const HISTORICAL_MAP_GLOBE_BASE_COLOR = "#e0d8cc";
 /** スキャン地図の明るさ補正 */

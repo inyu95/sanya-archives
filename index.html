@@ -60,34 +60,59 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Shippori+Mincho+B1:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css">
-    <link rel="stylesheet" href="stylesheet.css?v=80">
+    <link rel="stylesheet" href="stylesheet.css?v=83">
   </head>
 
   <body>
     <div id="cesium"></div>
     <div id="startup-title" aria-hidden="false">
-      <div class="startup-brand">
-        <div class="startup-title-stack">
-          <p class="startup-title-sub">San'ya Archives</p>
-          <h1 class="startup-title-main">山谷アーカイブ</h1>
-          <p class="startup-title-tagline">－都市周縁の生活史－</p>
+      <div class="startup-stage">
+        <div class="startup-brand">
+          <div class="startup-title-stack">
+            <p class="startup-title-sub">San'ya Archives</p>
+            <h1 class="startup-title-main">山谷アーカイブ</h1>
+            <p class="startup-title-tagline">－都市周縁の生活史－</p>
+          </div>
+          <p id="startup-loading" class="startup-loading" aria-live="polite">読み込み中…</p>
         </div>
-        <p id="startup-loading" class="startup-loading" aria-live="polite">読み込み中…</p>
-      </div>
-      <div class="startup-actions" hidden>
-        <div class="startup-mode-actions">
-          <button id="mode-select-life" type="button" class="startup-mode-btn" disabled aria-disabled="true">
-            <span class="startup-mode-btn-label">生活史編</span>
-            <span class="startup-mode-btn-desc">山谷地域の生活の記録<br>（生活行為、3Dスキャン、インタビュー他）</span>
-          </button>
-          <button id="mode-select-memory" type="button" class="startup-mode-btn" disabled aria-disabled="true">
-            <span class="startup-mode-btn-label">記憶編</span>
-            <span class="startup-mode-btn-desc">山谷地域の過去と現代の風景<br>（過去写真）</span>
-          </button>
-        </div>
-        <div class="startup-secondary-actions">
-          <button id="startup-about-btn" type="button" class="startup-about-btn">山谷アーカイブについて</button>
-          <button id="startup-timeline-btn" type="button" class="startup-about-btn">年表を見る</button>
+        <div class="startup-actions" hidden>
+          <div class="startup-mode-actions">
+            <button id="mode-select-life" type="button" class="startup-mode-btn" disabled aria-disabled="true">
+              <span class="startup-mode-btn-media mode-preview mode-preview--life" aria-hidden="true">
+                <span class="mp-city"></span>
+                <span class="mp-ui mp-ui-search"></span>
+                <span class="mp-ui mp-ui-toggle"><span></span><span></span></span>
+                <span class="mp-ui mp-ui-filter"><span></span><span></span><span></span></span>
+                <span class="mp-pin" style="--x: 30%; --y: 52%; --c: #e8833a;"><img src="assets/icons/食べる.png" alt=""></span>
+                <span class="mp-pin" style="--x: 48%; --y: 36%; --c: #3a8ee8;"><img src="assets/icons/寝る.png" alt=""></span>
+                <span class="mp-pin" style="--x: 63%; --y: 58%; --c: #4fb06a;"><img src="assets/icons/働く.png" alt=""></span>
+                <span class="mp-pin" style="--x: 77%; --y: 40%; --c: #c25bc9;"><img src="assets/icons/集う.png" alt=""></span>
+                <span class="mp-pin" style="--x: 86%; --y: 66%; --c: #d9b23a;"><img src="assets/icons/呑む.png" alt=""></span>
+              </span>
+              <span class="startup-mode-btn-copy">
+                <span class="startup-mode-btn-label">生活史編</span>
+                <span class="startup-mode-btn-desc">山谷地域の生活の記録<br>（生活行為、3Dスキャン、インタビュー他）</span>
+              </span>
+            </button>
+            <button id="mode-select-memory" type="button" class="startup-mode-btn" disabled aria-disabled="true">
+              <span class="startup-mode-btn-media mode-preview mode-preview--memory" aria-hidden="true">
+                <span class="mp-city"></span>
+                <span class="mp-ui mp-ui-toggle"><span></span><span></span></span>
+                <span class="mp-photo-pin" style="--x: 18%; --y: 30%;"><img src="assets/memories/寿楽.jpg" alt=""></span>
+                <span class="mp-photo-pin" style="--x: 84%; --y: 26%;"><img src="assets/memories/羊華堂洋品店.jpg" alt=""></span>
+                <span class="mp-photo-pin" style="--x: 80%; --y: 70%;"><img src="assets/memories/あさひ食堂1.jpg" alt=""></span>
+                <span class="mp-overlay"><img src="assets/memories/泪橋交差点1.jpg" alt=""></span>
+              </span>
+              <span class="startup-mode-btn-copy">
+                <span class="startup-mode-btn-label">記憶編</span>
+                <span class="startup-mode-btn-desc">山谷地域の過去と現代の風景<br>（過去写真）</span>
+              </span>
+            </button>
+          </div>
+          <div class="startup-secondary-actions">
+            <button id="startup-about-btn" type="button" class="startup-about-btn">山谷アーカイブについて</button>
+            <button id="startup-timeline-btn" type="button" class="startup-about-btn">山谷地域の歴史</button>
+          </div>
         </div>
       </div>
       <p class="startup-bg-credit">背景：1960年代の泪橋交差点（提供：ほていや）</p>
@@ -99,15 +124,33 @@
       <button id="mode-switch-memory" type="button" class="mode-switch-btn" aria-pressed="false" title="山谷地域の過去と現代の風景（過去写真）">記憶編</button>
     </div>
 
-    <div id="map-geometry-switcher" class="mode-switcher map-geometry-switcher hidden" role="group" aria-label="地図表示の切替">
-      <button id="map-geometry-3d" type="button" class="mode-switch-btn active" aria-pressed="true" title="立体の現在地図（Google 3D）">3D</button>
-      <button id="map-geometry-2d" type="button" class="mode-switch-btn" aria-pressed="false" title="平面の航空写真（Google）">2D</button>
+    <div class="map-view-cluster">
+      <div class="map-view-cluster-row">
+        <div id="map-geometry-switcher" class="mode-switcher map-geometry-switcher hidden" role="group" aria-label="地図表示の切替">
+          <button id="map-geometry-3d" type="button" class="mode-switch-btn active" aria-pressed="true" title="立体の現在地図（Google 3D）">3D</button>
+          <button id="map-geometry-2d" type="button" class="mode-switch-btn" aria-pressed="false" title="平面の航空写真（Google）">2D</button>
+        </div>
+
+        <label id="map-info-toggle" class="map-info-toggle hidden" title="道路名・施設などの地図情報を表示">
+          <input id="map-info-checkbox" type="checkbox">
+          <span>地図情報</span>
+        </label>
+      </div>
+    </div>
     </div>
 
-    <label id="map-info-toggle" class="map-info-toggle hidden" title="道路名・施設などの地図情報を表示">
-      <input id="map-info-checkbox" type="checkbox" checked>
-      <span>地図情報</span>
-    </label>
+    <div id="map-controls" class="map-controls hidden" aria-label="地図操作">
+      <button id="map-compass-btn" class="map-control-btn" type="button" aria-label="北を上にする" title="北を上にする">
+        <svg id="map-compass-needle" class="map-compass-needle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="currentColor" d="M12 3.2L8.6 11.2h6.8L12 3.2z"/>
+          <path fill="currentColor" fill-opacity="0.35" d="M12 20.8l3.4-8H8.6L12 20.8z"/>
+        </svg>
+      </button>
+      <button id="map-locate-btn" class="map-control-btn" type="button" aria-label="現在地" title="現在地">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="currentColor" d="M12 3.5L5.2 19.1c-.35.8.5 1.55 1.25 1.1L12 16.8l5.55 3.4c.75.45 1.6-.3 1.25-1.1L12 3.5z"/>
+        </svg>
+      </button>
     </div>
 
     <button id="camera-capture-btn" class="cesium-toolbar-btn cesium-toolbar-btn--text hidden" type="button" title="現在の視点をコピー（Ctrl+Shift+C）">視点コピー</button>
@@ -331,6 +374,6 @@
       window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/";
     </script>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
-    <script type="module" src="js/main.js?v=196"></script>
+    <script type="module" src="js/main.js?v=197"></script>
   </body>
 </html>
