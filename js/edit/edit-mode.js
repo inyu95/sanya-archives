@@ -3,7 +3,7 @@ import { state } from "../state.js";
 import { setStatus } from "../ui/status.js?v=2";
 import { applyFilters } from "../filters/filters.js?v=105";
 import { renderMemoryPins, filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=6";
-import { hidePinInfo, closePhotoLightboxIfOpen } from "../info-panel.js?v=3";
+import { hidePinInfo, closePhotoLightboxIfOpen } from "../info-panel.js?v=5";
 import { getCameraViewSpreadsheetRow } from "../memory/camera-capture.js?v=2";
 import { isLoggedInEditor, getAuthUserId, onAuthChange } from "../auth/auth.js";
 import { preferSupabaseData, isSupabaseConfigured } from "../data/supabase-client.js";

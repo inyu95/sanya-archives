@@ -12,7 +12,7 @@ import { state } from "../state.js";
 import {
   openMemoryPhotoLightbox,
   closePhotoLightboxIfOpen
-} from "../info-panel.js?v=3";
+} from "../info-panel.js?v=5";
 import { resolveHeights } from "../pins/pin-heights.js";
 import {
   flyToSanyaDistrict,

@@ -20,6 +20,28 @@ function cellValue(cell) {
   return "";
 }
 
+/** 改行を含むセルは v が空／先頭行のみで、f に全文が入ることがある */
+function cellTextValue(cell) {
+  if (!cell) return "";
+  const formatted = cell.f != null && cell.f !== ""
+    ? String(cell.f).replace(/^'/, "")
+    : "";
+  const raw = cell.v != null && cell.v !== ""
+    ? String(cell.v)
+    : "";
+
+  if (formatted && (formatted.includes("\n") || formatted.includes("\r"))) {
+    return formatted;
+  }
+  if (raw && (raw.includes("\n") || raw.includes("\r"))) {
+    return raw;
+  }
+  if (formatted && formatted.length > raw.length) {
+    return formatted;
+  }
+  return raw || formatted;
+}
+
 function normalizeHeaderText(value) {
   return String(value || "")
     .trim()
@@ -226,7 +248,7 @@ function parseMemoryRows(rows) {
     }
 
     const caption = col.caption >= 0
-      ? String(cellValue(c[col.caption]) || "").trim()
+      ? String(cellTextValue(c[col.caption]) || "").replace(/^\n+|\n+$/g, "")
       : "";
     const year = col.year >= 0
       ? String(cellValue(c[col.year]) || "").trim()

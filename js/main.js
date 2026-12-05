@@ -4,13 +4,13 @@ import {
 } from "./config/constants.js?v=5";
 import { state } from "./state.js";
 import { setStatus } from "./ui/status.js?v=2";
-import { tryLoadSheet } from "./data/sheets.js?v=9";
+import { tryLoadSheet } from "./data/sheets.js?v=10";
 import {
   setupSearchBox,
   setupFilterPanel,
   setupYearFilterBar
 } from "./filters/filters.js?v=107";
-import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=3";
+import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=5";
 import { setupHomeButton } from "./ui/home.js?v=2";
 import { setupArchiveList } from "./ui/archive-list.js?v=7";
 import { setupAboutSheet } from "./ui/about.js?v=2";

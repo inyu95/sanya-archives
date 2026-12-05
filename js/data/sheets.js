@@ -30,14 +30,26 @@ function cellValue(cell) {
   return "";
 }
 
-/** 改行を含むセルは v が空で f に入ることがある */
+/** 改行を含むセルは v が空／先頭行のみで、f に全文が入ることがある */
 function cellTextValue(cell) {
   if (!cell) return "";
-  if (cell.v != null && cell.v !== "") return cell.v;
-  if (cell.f != null && cell.f !== "") {
-    return String(cell.f).replace(/^'/, "");
+  const formatted = cell.f != null && cell.f !== ""
+    ? String(cell.f).replace(/^'/, "")
+    : "";
+  const raw = cell.v != null && cell.v !== ""
+    ? String(cell.v)
+    : "";
+
+  if (formatted && (formatted.includes("\n") || formatted.includes("\r"))) {
+    return formatted;
   }
-  return "";
+  if (raw && (raw.includes("\n") || raw.includes("\r"))) {
+    return raw;
+  }
+  if (formatted && formatted.length > raw.length) {
+    return formatted;
+  }
+  return raw || formatted;
 }
 
 /**
@@ -491,7 +503,7 @@ function parseRows(rows, pointcloudGrid) {
       imageFolder: String(cellValue(c[col.imageFolder]) || "").trim(),
       image: "",
       images: [],
-      text: String(cellValue(c[col.text]) || ""),
+      text: String(cellTextValue(c[col.text]) || ""),
       pointcloud: parsePointCloudAssetIds(
         pointCloudTextFromGrid(grid, index, c[col.pointcloud])
       ),

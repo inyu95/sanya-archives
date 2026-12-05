@@ -2129,15 +2129,90 @@ body[data-app-mode="memory"] #filter-clear {
   scrollbar-width: thin;
 }
 
-#text-view {
+#text-section {
   margin: 0 0 16px;
+}
+
+#text-section.hidden {
+  display: none;
+}
+
+#text-section-label {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--label-2);
+}
+
+#text-section-label.hidden {
+  display: none;
+}
+
+#text-section-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  color: var(--label-1);
+}
+
+#text-section-title.hidden {
+  display: none;
+}
+
+#text-view-wrap {
+  position: relative;
+}
+
+#text-view-wrap.hidden {
+  display: none;
+}
+
+#text-view-wrap.is-collapsed {
+  max-height: calc(1.8em * 4);
+  overflow: hidden;
+}
+
+#text-view-wrap.is-expanded {
+  max-height: none;
+  overflow: visible;
+}
+
+#text-view {
+  margin: 0;
   font-size: 14px;
   line-height: 1.8;
   color: var(--label-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 #text-view:empty {
   display: none;
+}
+
+#text-read-more {
+  display: inline-flex;
+  align-items: center;
+  margin: 8px 0 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--tint-strong);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+#text-read-more.hidden {
+  display: none;
+}
+
+#text-read-more:hover {
+  text-decoration: underline;
 }
 
 #info-meta {
@@ -2367,6 +2442,8 @@ body[data-app-mode="memory"] #filter-clear {
   line-height: 1.55;
   color: var(--label-2);
   text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .image-caption.hidden {
@@ -3007,6 +3084,8 @@ body[data-app-mode="memory"] #filter-clear {
   border-top: 0.5px solid rgba(255, 255, 255, 0.1);
   max-height: 30%;
   overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 #photo-modal-caption.hidden {

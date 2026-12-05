@@ -1,4 +1,5 @@
-import { dom } from "./config/dom.js?v=2";
+import { dom } from "./config/dom.js?v=9";
+import { parseCommaList } from "./utils/parse.js?v=73";
 import { ASSETS_ICONS_BASE } from "./config/constants.js?v=2";
 import { state } from "./state.js";
 import { flyToPin } from "./pins/pins.js?v=2";
@@ -38,10 +39,135 @@ function formatActiveYears(openingYear, closingYear) {
   return "";
 }
 
+const TEXT_TITLE_MAX_LEN = 48;
+
+function normalizeMultilineText(value) {
+  return String(value || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/^\n+|\n+$/g, "");
+}
+
 function setInfoField(element, value) {
   if (!element) return;
-  const text = String(value || "").trim();
+  const text = normalizeMultilineText(value);
   element.textContent = text || "—";
+}
+
+function splitBodyText(raw) {
+  const text = normalizeMultilineText(raw);
+  if (!text) return { title: "", body: "" };
+
+  const lines = text.split("\n");
+  const first = String(lines[0] || "").trim();
+  const rest = lines.slice(1).join("\n").replace(/^\n+/, "").trim();
+
+  if (rest && first && first.length <= TEXT_TITLE_MAX_LEN) {
+    return { title: first, body: rest };
+  }
+
+  // 改行のない長文は、先頭の一文をタイトルにする
+  if (!rest && first.length > TEXT_TITLE_MAX_LEN) {
+    const sentenceMatch = first.match(/^(.+?[。！？])\s*/);
+    if (sentenceMatch && sentenceMatch[1].length <= TEXT_TITLE_MAX_LEN) {
+      const title = sentenceMatch[1].trim();
+      const body = first.slice(sentenceMatch[0].length).trim();
+      if (body) return { title: title, body: body };
+    }
+  }
+
+  return { title: "", body: text };
+}
+
+function categoryIncludesInterview(categoryValue) {
+  return parseCommaList(categoryValue).some(function (item) {
+    return item.indexOf("インタビュー") !== -1;
+  });
+}
+
+function looksLikeInterview(parts, categoryValue) {
+  if (categoryIncludesInterview(categoryValue)) return true;
+  const sample = (parts.title + "\n" + parts.body).slice(0, 80);
+  return sample.indexOf("インタビュー") !== -1 || /話を聞/.test(sample);
+}
+
+function syncTextReadMoreVisibility() {
+  if (!dom.textReadMore || !dom.textViewWrap || !dom.textView) return;
+  const collapsed = dom.textViewWrap.classList.contains("is-collapsed");
+  if (!collapsed) {
+    dom.textReadMore.classList.remove("hidden");
+    return;
+  }
+  const overflows = dom.textView.scrollHeight > dom.textViewWrap.clientHeight + 1;
+  dom.textReadMore.classList.toggle("hidden", !overflows);
+}
+
+function setTextSection(rawText, categoryValue) {
+  if (!dom.textSection || !dom.textView) return;
+
+  const parts = splitBodyText(rawText);
+  const hasBody = Boolean(parts.body);
+  const isInterview = looksLikeInterview(parts, categoryValue);
+
+  if (!hasBody && !parts.title) {
+    dom.textSection.classList.add("hidden");
+    if (dom.textSectionLabel) dom.textSectionLabel.classList.add("hidden");
+    if (dom.textSectionTitle) {
+      dom.textSectionTitle.textContent = "";
+      dom.textSectionTitle.classList.add("hidden");
+    }
+    dom.textView.textContent = "";
+    if (dom.textViewWrap) dom.textViewWrap.classList.remove("is-collapsed", "is-expanded");
+    if (dom.textReadMore) {
+      dom.textReadMore.classList.add("hidden");
+      dom.textReadMore.setAttribute("aria-expanded", "false");
+      dom.textReadMore.textContent = "続きを読む";
+    }
+    return;
+  }
+
+  dom.textSection.classList.remove("hidden");
+
+  if (dom.textSectionLabel) {
+    dom.textSectionLabel.classList.toggle("hidden", !isInterview);
+  }
+
+  if (dom.textSectionTitle) {
+    if (parts.title) {
+      dom.textSectionTitle.textContent = parts.title;
+      dom.textSectionTitle.classList.remove("hidden");
+    } else {
+      dom.textSectionTitle.textContent = "";
+      dom.textSectionTitle.classList.add("hidden");
+    }
+  }
+
+  // タイトルがある場合は見出しへ。本文は残りだけ
+  dom.textView.textContent = parts.body || (!parts.title ? normalizeMultilineText(rawText) : "");
+
+  if (dom.textViewWrap) {
+    const hasTextBody = Boolean(dom.textView.textContent);
+    dom.textViewWrap.classList.toggle("hidden", !hasTextBody);
+    dom.textViewWrap.classList.add("is-collapsed");
+    dom.textViewWrap.classList.remove("is-expanded");
+  }
+  if (dom.textReadMore) {
+    dom.textReadMore.textContent = "続きを読む";
+    dom.textReadMore.setAttribute("aria-expanded", "false");
+  }
+
+  window.requestAnimationFrame(function () {
+    syncTextReadMoreVisibility();
+  });
+}
+
+function toggleTextReadMore() {
+  if (!dom.textViewWrap || !dom.textReadMore) return;
+  const expand = !dom.textViewWrap.classList.contains("is-expanded");
+  dom.textViewWrap.classList.toggle("is-expanded", expand);
+  dom.textViewWrap.classList.toggle("is-collapsed", !expand);
+  dom.textReadMore.setAttribute("aria-expanded", expand ? "true" : "false");
+  dom.textReadMore.textContent = expand ? "閉じる" : "続きを読む";
 }
 
 function setRoleInfoField(element, roles) {
@@ -92,7 +218,7 @@ function spotName() {
 
 function setCaptionElement(element, title) {
   if (!element) return;
-  const text = String(title || "").trim();
+  const text = normalizeMultilineText(title);
   if (text) {
     element.textContent = text;
     element.classList.remove("hidden");
@@ -526,8 +652,9 @@ export function showPinInfo(entity) {
   setPinHighlight(entity);
   if (dom.infoName) dom.infoName.textContent = entity.name || "ピン";
   showGallery(imageList);
-  setInfoField(dom.textView, props.text.getValue());
-  setInfoField(dom.categoryView, props.category.getValue());
+  const categoryValue = props.category.getValue();
+  setTextSection(props.text.getValue(), categoryValue);
+  setInfoField(dom.categoryView, categoryValue);
   setRoleInfoField(dom.roleView, roles);
   setInfoField(
     dom.yearView,
@@ -605,6 +732,13 @@ export function hidePinInfo() {
 }
 
 export function setupInfoPanel() {
+  if (dom.textReadMore) {
+    dom.textReadMore.addEventListener("click", function (event) {
+      event.stopPropagation();
+      toggleTextReadMore();
+    });
+  }
+
   if (dom.imageGalleryPrev) {
     dom.imageGalleryPrev.addEventListener("click", function (event) {
       event.stopPropagation();

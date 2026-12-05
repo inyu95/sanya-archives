@@ -4,7 +4,7 @@ import { state } from "../state.js";
 import { parseCommaList, parsePinYear } from "../utils/parse.js?v=73";
 import { renderPins, flyToPins, refreshPinsForMapMode } from "../pins/pins.js?v=2";
 import { setStatus, hideStatus } from "../ui/status.js?v=2";
-import { hidePinInfo } from "../info-panel.js?v=3";
+import { hidePinInfo } from "../info-panel.js?v=5";
 import { renderArchiveList, refreshArchiveListIfOpen } from "../ui/archive-list.js?v=7";
 import { filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=6";
 import {
