@@ -60,7 +60,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Shippori+Mincho+B1:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css">
-    <link rel="stylesheet" href="stylesheet.css?v=111">
+    <link rel="stylesheet" href="stylesheet.css?v=112">
   </head>
 
   <body>
@@ -453,8 +453,8 @@
           <button id="about-sheet-close" type="button" aria-label="閉じる">×</button>
         </div>
         <div id="about-sheet-body"></div>
-        <div id="about-author-slot" class="about-author-slot" hidden>
-          <button id="auth-login-btn" class="about-author-link hidden" type="button" title="編集者としてサインイン">Administrator</button>
+        <div id="about-author-slot" class="about-author-slot">
+          <button id="auth-login-btn" class="about-author-link" type="button" title="管理者としてサインイン">Administrator</button>
           <div id="auth-signed-in" class="about-author-signed hidden">
             <span id="auth-user-label" class="auth-user-label"></span>
             <button id="auth-logout-btn" class="about-author-link" type="button" title="サインアウト">ログアウト</button>
@@ -531,6 +531,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
     <script src="js/config/supabase-config.local.js" onerror="console.info('[sanya] supabase-config.local.js なし（シート読込フォールバック）')"></script>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
-    <script type="module" src="js/main.js?v=238"></script>
+    <script type="module" src="js/main.js?v=239"></script>
   </body>
 </html>

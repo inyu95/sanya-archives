@@ -1,14 +1,13 @@
 /**
  * Supabase 接続設定。
- * 優先順: window.__SANYA_SUPABASE__（local ファイル） > 下記プレースホルダ
+ * 優先順: window.__SANYA_SUPABASE__（local 上書き） > 下記（本番用）
  *
- * 本番: index.html で supabase-config.local.js を読み込むか、
- * デプロイ前にこのオブジェクトへ URL / anonKey を埋め込む。
+ * anon key は公開前提（RLS で保護）。ローカル差分は supabase-config.local.js。
  */
 
 const embedded = {
-  url: "",
-  anonKey: "",
+  url: "https://chvonlcwwbyefeaxfsgz.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNodm9ubGN3d2J5ZWZlYXhmc2d6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjY1NjQsImV4cCI6MjExMjA0MjU2NH0.rUHfFHDNcDIewesA_xTjospFYDzkYS398m59I7CGc7Q",
   preferSupabase: true
 };
 

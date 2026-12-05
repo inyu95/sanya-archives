@@ -59,12 +59,12 @@ function syncAuthChrome() {
   const modal = document.getElementById("auth-modal");
   const configured = isSupabaseConfigured();
 
+  // 設定の有無に関わらず Administrator 入口は常に出す（未設定時はクリックで案内）
   if (slot) {
-    if (configured) slot.removeAttribute("hidden");
-    else slot.setAttribute("hidden", "");
+    slot.removeAttribute("hidden");
   }
   if (loginBtn) {
-    loginBtn.classList.toggle("hidden", !configured || Boolean(authState.user));
+    loginBtn.classList.toggle("hidden", Boolean(authState.user));
   }
   if (signedIn) {
     signedIn.classList.toggle("hidden", !configured || !authState.user);
