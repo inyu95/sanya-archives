@@ -386,8 +386,14 @@ function resolveImagesFromFolder(folderName) {
   });
 }
 
-function resolvePinImages(pins) {
+export function resolvePinImages(pins) {
   return Promise.all(pins.map(function (pin) {
+    // Supabase の photo_urls / photos が既にある場合はフォルダ解決で上書きしない
+    if (Array.isArray(pin.images) && pin.images.length) {
+      if (!pin.image) pin.image = pin.images[0].url || "";
+      return Promise.resolve();
+    }
+
     const raw = pin.imageFolder || "";
     if (!raw || isYouTubeUrl(raw)) {
       pin.images = [];
@@ -696,7 +702,25 @@ function sheetErrorMessage(err) {
   return "スプレッドシートを読み込めませんでした。ページを再読み込みしてください。";
 }
 
-export function tryLoadSheet() {
+function applyLoadedArchive(data, source) {
+  state.dataSource = source;
+  loadPinData(data.pins, {
+    resetSearch: true,
+    categories: data.categories,
+    roles: data.roles,
+    roleColors: data.roleColors,
+    flyTo: false,
+    statusMessage: state.appMode
+      ? (state.appMode === "memory" ? "" : data.pins.length + " 件のピンを読み込みました")
+      : "",
+    statusType: "ok"
+  });
+  return preloadPinArt(data.pins).then(function () {
+    setStartupPinDataReady(true);
+  });
+}
+
+function loadFromSheets() {
   setStatus("スプレッドシートを読み込み中...");
 
   return Promise.all([
@@ -705,7 +729,6 @@ export function tryLoadSheet() {
     fetchPointCloudColumnGrid()
   ])
     .then(function (results) {
-      // 生活史ピンの画像解決を待たず、記憶モード表示を先に更新する
       refreshMemoryModeIfActive();
       const rows = results[0];
       const pointcloudGrid = results[2];
@@ -738,34 +761,77 @@ export function tryLoadSheet() {
       });
     })
     .then(function (data) {
-      loadPinData(data.pins, {
-        resetSearch: true,
-        categories: data.categories,
-        roles: data.roles,
-        roleColors: data.roleColors,
-        flyTo: false,
-        // 起動中は件数トーストを出さず、モード解禁まで「読み込み中」を維持
-        statusMessage: state.appMode
-          ? (state.appMode === "memory" ? "" : data.pins.length + " 件のピンを読み込みました")
-          : "",
-        statusType: "ok"
+      return applyLoadedArchive(data, "sheets");
+    });
+}
+
+function loadFromSupabase() {
+  setStatus("アーカイブデータを読み込み中...");
+  return import("./supabase-pins.js").then(function (mod) {
+    return Promise.all([
+      mod.fetchLifePinsFromSupabase(),
+      mod.fetchMemoryPinsFromSupabase(),
+      mod.fetchCategoriesFromSupabase(),
+      mod.fetchRolesFromSupabase()
+    ]).then(function (results) {
+      const pins = results[0];
+      const memoryPhotos = results[1];
+      const categories = results[2];
+      const roleData = results[3];
+
+      if (!pins.length && !memoryPhotos.length) {
+        throw new Error("データ0件");
+      }
+
+      // 記憶写真はシート時と同様、拡張子なしパスを実在ファイルへ解決する
+      return import("../memory/memory-data.js").then(function (memoryMod) {
+        return memoryMod.resolveMemoryPhotoUrls(memoryPhotos).then(function (resolvedMemory) {
+          state.allMemoryPhotos = resolvedMemory;
+          state.filteredMemoryPhotos = resolvedMemory.slice();
+          state.memoryDataLoaded = true;
+          refreshMemoryModeIfActive();
+
+          // imageFolder のみの生活史ピンは従来どおり assets から解決
+          return resolvePinImages(pins).then(function () {
+            return {
+              pins: pins,
+              categories: categories.length ? categories : [],
+              roles: roleData.names || [],
+              roleColors: roleData.colors || {}
+            };
+          });
+        });
       });
-      // ピン画像を先に生成してからモード選択を解禁（選択直後にふわっと出せる）
-      return preloadPinArt(data.pins).then(function () {
-        setStartupPinDataReady(true);
+    });
+  }).then(function (data) {
+    return applyLoadedArchive(data, "supabase");
+  });
+}
+
+export function tryLoadSheet() {
+  return import("./supabase-client.js").then(function (clientMod) {
+    if (clientMod.preferSupabaseData()) {
+      return loadFromSupabase().catch(function (err) {
+        console.warn("Supabase 読み込み失敗、スプレッドシートへフォールバック:", err);
+        return loadFromSheets();
       });
-    })
-    .catch(function (err) {
-      console.warn("スプレッドシート読み込み失敗:", err);
+    }
+    return loadFromSheets();
+  }).catch(function (err) {
+    console.warn("データ読み込み失敗:", err);
+    // supabase-client 自体が無い等
+    return loadFromSheets().catch(function (sheetErr) {
+      console.warn("スプレッドシート読み込み失敗:", sheetErr);
       loadPinData([], {
         resetSearch: true,
         categories: [],
         roles: [],
         roleColors: {},
         flyTo: false,
-        statusMessage: state.appMode ? sheetErrorMessage(err) : "",
+        statusMessage: state.appMode ? sheetErrorMessage(sheetErr) : "",
         statusType: "error"
       });
       setStartupPinDataReady(true);
     });
+  });
 }

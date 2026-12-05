@@ -199,7 +199,11 @@ function buildMemoryProps(photo) {
     lat: photo.lat,
     height: photo.height,
     heading: photo.heading,
-    pitch: photo.pitch
+    pitch: photo.pitch,
+    draft: Boolean(photo.draft),
+    draftId: photo.draft ? (photo.draftId || photo.id || "") : "",
+    dbId: photo.dbId || photo.id || "",
+    id: photo.id || photo.dbId || ""
   };
 }
 

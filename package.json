@@ -7,6 +7,7 @@
     "start": "npx --yes http-server -p 8080 -c-1",
     "dev": "npx --yes live-server --port=8080 --no-browser --ignore=node_modules --ignore=.git",
     "sync-seo": "node scripts/sync-seo.cjs",
+    "migrate:supabase": "node scripts/migrate-sheets-to-supabase.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

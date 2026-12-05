@@ -6,13 +6,13 @@ import { renderPins, flyToPins, refreshPinsForMapMode } from "../pins/pins.js?v=
 import { setStatus, hideStatus } from "../ui/status.js?v=2";
 import { hidePinInfo } from "../info-panel.js?v=3";
 import { renderArchiveList, refreshArchiveListIfOpen } from "../ui/archive-list.js?v=2";
-import { filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=2";
+import { filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=6";
 import {
   applyHistoricalMapLayer,
   EARLIEST_MAPPED_DECADE,
   getCurrentMapYear,
   resolveLayerForYear
-} from "../imagery/historical-maps.js?v=145";
+} from "../imagery/historical-maps.js?v=157";
 
 /** 地図レイヤー切替の重複呼び出しを防ぐ */
 let activeHistoricalLayerId = null;

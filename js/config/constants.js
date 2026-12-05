@@ -1,5 +1,5 @@
 /** デプロイ時に increment して ES モジュールのブラウザキャッシュを無効化 */
-export const APP_MODULE_VERSION = "180";
+export const APP_MODULE_VERSION = "182";
 
 export const PIN_CIRCLE_SIZE = 40;
 /** ピン出現フェード（透明度のみ・長いほどふわっと） */

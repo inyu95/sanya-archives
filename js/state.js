@@ -58,5 +58,10 @@ export const state = {
   historicalMapActive: false,
   selectedPinEntity: null,
   savedCameraView: null,
-  isCameraZoomed: false
+  isCameraZoomed: false,
+  /** Supabase 認証ユーザー（編集者） */
+  authUser: null,
+  isEditor: false,
+  /** データ源: "supabase" | "sheets" | null */
+  dataSource: null
 };

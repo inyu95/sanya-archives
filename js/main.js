@@ -4,7 +4,7 @@ import {
 } from "./config/constants.js?v=5";
 import { state } from "./state.js";
 import { setStatus } from "./ui/status.js?v=2";
-import { tryLoadSheet } from "./data/sheets.js?v=7";
+import { tryLoadSheet } from "./data/sheets.js?v=9";
 import {
   setupSearchBox,
   setupFilterPanel,
@@ -18,7 +18,13 @@ import { setupTimeline } from "./ui/timeline.js?v=2";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
 import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=2";
 import { setupMapControls } from "./ui/map-controls.js?v=2";
-import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=146";
+import {
+  initHistoricalMaps,
+  syncMapDisplayMode,
+  setupMapGeometrySwitcher,
+  syncMapInfoLabels,
+  clearGoogle3dMapInfoLabels
+} from "./imagery/historical-maps.js?v=157";
 import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=3";
 import { invalidatePinHeightCache } from "./pins/pin-heights.js";
 import {
@@ -26,14 +32,22 @@ import {
   syncModeAfterDataLoad,
   syncMemoryTownAppearance,
   setStartupMapTilesReady
-} from "./modes/mode-switcher.js?v=9";
+} from "./modes/mode-switcher.js?v=13";
 import {
   handleMemoryEntityClick,
   isMemoryEntity,
   renderMemoryPins,
   setHoveredMemoryEntity
-} from "./memory/memory-pins.js?v=2";
-import { setupCameraCapture } from "./memory/camera-capture.js";
+} from "./memory/memory-pins.js?v=6";
+import { setupCameraCapture } from "./memory/camera-capture.js?v=2";
+import { setupAuth } from "./auth/auth.js";
+import {
+  setupEditMode,
+  refreshEditDrafts,
+  handleEditMapClick,
+  handleEditEntitySelect,
+  isPlacePinArmed
+} from "./edit/edit-mode.js?v=4";
 import {
   hidePinStackPopover,
   resetPinStackHover,
@@ -203,6 +217,7 @@ function stopGoogle3DPaintMonitor() {
 
 function removeGoogle3DTileset() {
   stopGoogle3DPaintMonitor();
+  clearGoogle3dMapInfoLabels();
   if (state.google3dTileset && state.viewer) {
     state.viewer.scene.primitives.remove(state.google3dTileset);
   }
@@ -218,6 +233,7 @@ function markGoogle3DTilesPainted() {
     configureGlobeForGoogle3DTiles(state.viewer);
   }
   syncMapDisplayMode();
+  syncMapInfoLabels();
   syncMemoryTownAppearance();
   refreshPinsAfterMapGeometryReady();
   state.viewer.scene.requestRender();
@@ -403,29 +419,44 @@ function setupClickHandler() {
     const picked = state.viewer.scene.pick(click.position);
     state.viewer.selectedEntity = undefined;
 
-    if (!Cesium.defined(picked) || !picked.id || !picked.id.properties) {
-      if (state.appMode === "life") hidePinInfo();
-      else closePhotoLightboxIfOpen();
+    const entity = Cesium.defined(picked) && picked.id && picked.id.properties ? picked.id : null;
+
+    // 編集: ピン配置モード、またはドラフトピンの選択
+    if (isPlacePinArmed()) {
+      handleEditMapClick(click.position, entity).catch(function (err) {
+        console.error(err);
+        setStatus(err.message || String(err), "error");
+      });
       return;
     }
 
-    const entity = picked.id;
-    // 地名ラベルはクリック対象外
-    if (entity.properties.placeLabel && entity.properties.placeLabel.getValue()) {
+    if (entity && entity.properties.placeLabel && entity.properties.placeLabel.getValue()) {
       return;
     }
 
-    if (state.appMode === "memory" || isMemoryEntity(entity)) {
-      handleMemoryEntityClick(entity);
+    if (entity) {
+      handleEditEntitySelect(entity).then(function (handled) {
+        if (handled) return;
+
+        if (state.appMode === "memory" || isMemoryEntity(entity)) {
+          handleMemoryEntityClick(entity);
+          return;
+        }
+
+        if (state.appMode !== "life") return;
+
+        hidePinStackPopover();
+        resetCameraZoomState();
+        clearPointCloudModal();
+        showPinInfo(entity);
+      }).catch(function (err) {
+        console.error(err);
+      });
       return;
     }
 
-    if (state.appMode !== "life") return;
-
-    hidePinStackPopover();
-    resetCameraZoomState();
-    clearPointCloudModal();
-    showPinInfo(entity);
+    if (state.appMode === "life") hidePinInfo();
+    else closePhotoLightboxIfOpen();
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
   state.viewer.canvas.addEventListener("mouseleave", resetPinStackHover);
@@ -522,6 +553,8 @@ function init() {
   setupMapGeometrySwitcher();
   setupMapControls();
   setupCameraCapture();
+  setupAuth();
+  setupEditMode();
   setupClickHandler();
   setupSearchBox();
   setupFilterPanel();
@@ -537,6 +570,9 @@ function init() {
 
   // 3D地図とシートを並行読込（直列だと地球待ちでピンが長く出ない）
   Promise.all([loadMapGeometry(), tryLoadSheet()])
+    .then(function () {
+      return refreshEditDrafts();
+    })
     .then(function () {
       syncModeAfterDataLoad();
     })

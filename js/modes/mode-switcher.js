@@ -13,14 +13,14 @@ import {
   flyToMemoryPhotos,
   setMemoryPinsVisible,
   filterMemoryPhotosByQuery
-} from "../memory/memory-pins.js?v=2";
+} from "../memory/memory-pins.js?v=6";
 import { applyFilters, renderYearFilterBar } from "../filters/filters.js?v=105";
 import {
   applyHistoricalMapLayer,
   getCurrentMapYear,
   syncMapDisplayMode,
   updateMapGeometrySwitcherUI
-} from "../imagery/historical-maps.js?v=146";
+} from "../imagery/historical-maps.js?v=157";
 import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=2";
 import { syncMapControlsVisibility } from "../ui/map-controls.js?v=2";
 import {

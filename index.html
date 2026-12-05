@@ -60,7 +60,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Shippori+Mincho+B1:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css">
-    <link rel="stylesheet" href="stylesheet.css?v=86">
+    <link rel="stylesheet" href="stylesheet.css?v=92">
   </head>
 
   <body>
@@ -155,7 +155,79 @@
       </button>
     </div>
 
-    <button id="camera-capture-btn" class="cesium-toolbar-btn cesium-toolbar-btn--text hidden" type="button" title="現在の視点をコピー（Ctrl+Shift+C）">視点コピー</button>
+    <div id="author-tools" class="author-tools hidden" role="group" aria-label="編集ツール">
+      <div id="edit-mode-toolbar" class="edit-mode-toolbar hidden">
+        <button id="edit-place-btn" class="cesium-toolbar-btn cesium-toolbar-btn--text" type="button" title="地図をクリックしてピンを追加">ピン追加</button>
+        <button id="edit-export-btn" class="cesium-toolbar-btn cesium-toolbar-btn--text hidden" type="button" title="書き出し">書出</button>
+        <span id="edit-draft-count" class="edit-draft-count"></span>
+      </div>
+      <button id="camera-capture-btn" class="cesium-toolbar-btn cesium-toolbar-btn--text hidden" type="button" title="現在の視点をコピー（Ctrl+Shift+C）">視点コピー</button>
+    </div>
+
+    <div id="edit-place-banner" class="edit-place-banner hidden" role="status">
+      <span>地図をクリックしてピンを置いてください</span>
+      <button id="edit-place-cancel" type="button">キャンセル (Esc)</button>
+    </div>
+
+    <aside id="edit-panel" class="edit-panel hidden" aria-label="ピン編集">
+      <div class="edit-panel-header">
+        <h2 id="edit-panel-title">ピンを編集</h2>
+        <button id="edit-panel-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <p id="edit-panel-note" class="edit-panel-note">編集者ログイン後、保存するとデータベースに反映されます。</p>
+
+      <div id="edit-form-life" class="edit-form">
+        <label>名称 <input id="edit-life-name" type="text" maxlength="120"></label>
+        <p id="edit-life-coords" class="edit-coords muted"></p>
+        <label>説明 <textarea id="edit-life-text" rows="4"></textarea></label>
+        <label>写真フォルダ名 <input id="edit-life-folder" type="text" placeholder="assets/photos 配下のフォルダ名"></label>
+        <div class="edit-field">
+          <span class="edit-field-label">カテゴリ</span>
+          <div class="edit-category-combo">
+            <select id="edit-life-category-pick" aria-label="カテゴリを選ぶ">
+              <option value="">一覧から選ぶ…</option>
+            </select>
+            <input id="edit-life-category" type="text" placeholder="選択、またはカンマ区切りで入力" autocomplete="off">
+          </div>
+        </div>
+        <div class="edit-field">
+          <span class="edit-field-label">生活行為</span>
+          <div id="edit-life-roles" class="edit-role-checks" role="group" aria-label="生活行為"></div>
+        </div>
+        <div class="edit-form-row">
+          <label>開業年 <input id="edit-life-opening" type="text"></label>
+          <label>閉業年 <input id="edit-life-closing" type="text"></label>
+        </div>
+        <label>URL <input id="edit-life-url" type="url" placeholder="https://"></label>
+        <label>URL表示名 <input id="edit-life-url-label" type="text"></label>
+      </div>
+
+      <div id="edit-form-memory" class="edit-form hidden">
+        <label>タイトル <input id="edit-memory-title" type="text" maxlength="120"></label>
+        <p id="edit-memory-coords" class="edit-coords muted"></p>
+        <label>説明 <textarea id="edit-memory-caption" rows="4"></textarea></label>
+        <div class="edit-form-row">
+          <label>撮影年代 <input id="edit-memory-year" type="text"></label>
+          <label>提供者 <input id="edit-memory-provider" type="text"></label>
+        </div>
+        <label>写真パス <input id="edit-memory-photopath" type="text" placeholder="例: あさひ食堂1.jpg"></label>
+      </div>
+
+      <div class="edit-photo-field">
+        <span class="edit-field-label">写真</span>
+        <div id="edit-photo-list" class="edit-photo-list"></div>
+        <label class="edit-photo-add">
+          <span id="edit-photo-add-label">写真を追加</span>
+          <input id="edit-photo-file" type="file" accept="image/*" multiple>
+        </label>
+        <p id="edit-photo-hint" class="edit-photo-hint muted">複数枚追加できます。各写真にコメントを書けます。</p>
+      </div>
+
+      <div class="edit-panel-actions">
+        <button id="edit-save-btn" type="button" class="edit-primary">保存</button>
+        <button id="edit-delete-btn" type="button" class="edit-danger">削除</button>
+      </div>
+    </aside>
 
     <div id="toolbar-meta-actions" class="toolbar-meta-actions hidden">
       <button id="about-btn" class="cesium-toolbar-btn" type="button" aria-label="山谷アーカイブについて" title="山谷アーカイブの概要を表示">
@@ -344,6 +416,13 @@
           <button id="about-sheet-close" type="button" aria-label="閉じる">×</button>
         </div>
         <div id="about-sheet-body"></div>
+        <div id="about-author-slot" class="about-author-slot" hidden>
+          <button id="auth-login-btn" class="about-author-link hidden" type="button" title="編集者としてサインイン">Author</button>
+          <div id="auth-signed-in" class="about-author-signed hidden">
+            <span id="auth-user-label" class="auth-user-label"></span>
+            <button id="auth-logout-btn" class="about-author-link" type="button" title="サインアウト">ログアウト</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -372,10 +451,38 @@
 
     <div id="pin-stack-popover" class="pin-stack-popover hidden" role="tooltip" aria-hidden="true"></div>
 
+    <div id="auth-modal" class="auth-modal hidden" aria-hidden="true">
+      <div id="auth-modal-backdrop" class="auth-modal-backdrop"></div>
+      <div class="auth-modal-dialog" role="dialog" aria-labelledby="auth-modal-title">
+        <div class="auth-modal-header">
+          <h2 id="auth-modal-title">Author</h2>
+          <button id="auth-modal-close" type="button" aria-label="閉じる">×</button>
+        </div>
+        <p class="auth-modal-note">Studio 関係者のみ。登録済みメールでサインインできます。</p>
+        <form id="auth-form" class="auth-form">
+          <label>方式
+            <select id="auth-mode">
+              <option value="password">メール＋パスワード</option>
+              <option value="magic">マジックリンク（メール）</option>
+            </select>
+          </label>
+          <label>メール
+            <input id="auth-email" type="email" required autocomplete="username">
+          </label>
+          <label id="auth-password-field">パスワード
+            <input id="auth-password" type="password" autocomplete="current-password">
+          </label>
+          <button type="submit" class="edit-primary">サインイン</button>
+        </form>
+      </div>
+    </div>
+
     <script>
       window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/";
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+    <script src="js/config/supabase-config.local.js" onerror="console.info('[sanya] supabase-config.local.js なし（シート読込フォールバック）')"></script>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
-    <script type="module" src="js/main.js?v=198"></script>
+    <script type="module" src="js/main.js?v=220"></script>
   </body>
 </html>

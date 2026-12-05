@@ -1,0 +1,35 @@
+山谷アーカイブ × Supabase セットアップ手順
+========================================
+
+1. https://supabase.com でプロジェクトを作成
+
+2. SQL Editor で schema.sql を実行
+
+3. Authentication > Users で編集者アカウントを作成
+   （メール＋パスワード、またはマジックリンク）
+
+4. SQL で編集者を許可:
+   insert into public.editors (email, display_name)
+   values ('you@example.com', 'Your Name');
+
+5. Project Settings > API から URL と anon key をコピー
+
+6. フロント設定:
+   copy js\config\supabase-config.example.js js\config\supabase-config.local.js
+   （url / anonKey を記入）
+
+7. シートからの初回移行（サービスロールキーが必要・リポジトリに置かない）:
+   set SUPABASE_URL=https://xxxx.supabase.co
+   set SUPABASE_SERVICE_ROLE_KEY=eyJ...
+   npm run migrate:supabase
+
+8. ローカル確認:
+   npm start
+   ブラウザでログイン → 既存ピンをクリックして編集 → 保存
+
+補足:
+- preferSupabase: true のとき DB を優先。失敗時は従来のスプレッドシートへフォールバックします。
+- 画像は編集アップロードから Storage（life-photos / memory-photos）へ入ります。
+  既存の assets/photos・assets/memories は image_folder / photo_path 経由で引き続き参照できます。
+- 生活史ピンの複数写真＋コメントは life_pins.photos (jsonb) を使います。
+  既存プロジェクトでは migrate_photos.sql を SQL Editor で実行してください。

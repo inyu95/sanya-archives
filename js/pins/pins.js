@@ -205,7 +205,11 @@ function addPhotoPin(pin, groundH, onDone, generation) {
     category: pin.category || "",
     role: pin.role || [],
     lon: pin.lon,
-    lat: pin.lat
+    lat: pin.lat,
+    draft: Boolean(pin.draft),
+    draftId: pin.draftId || "",
+    dbId: pin.dbId || pin.id || "",
+    id: pin.id || pin.dbId || ""
   };
 
   addPolePin(pin, groundH, props, buildPinLayers(pin), onDone, generation);

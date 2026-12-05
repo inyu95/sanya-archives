@@ -90,15 +90,33 @@ function resolveMemoryPhotoUrl(path) {
   return candidates[0] || "";
 }
 
-function resolveMemoryPhotoUrls(photos) {
-  return Promise.all(photos.map(function (photo) {
-    const candidates = memoryPhotoUrlCandidates(photo.photoPath);
-    if (candidates.length <= 1) {
-      photo.url = candidates[0] || "";
+export function resolveMemoryPhotoUrls(photos) {
+  return Promise.all((photos || []).map(function (photo) {
+    // 既に有効な絶対URLがあり、かつ拡張子付きならそのまま使う
+    const existing = String(photo.url || "").trim();
+    if (/^https?:\/\//i.test(existing) && hasImageExtension(existing)) {
+      return photo;
+    }
+
+    const pathForResolve = String(photo.photoPath || "").trim()
+      || (existing && !/^https?:\/\//i.test(existing) ? existing : "");
+    const candidates = memoryPhotoUrlCandidates(pathForResolve);
+    if (existing && /^https?:\/\//i.test(existing) && !hasImageExtension(existing)) {
+      // photo_url が拡張子なしで入っている場合も候補に含める
+      MEMORY_IMAGE_EXTENSIONS.forEach(function (ext) {
+        candidates.push(existing + ext);
+      });
+    }
+    if (!candidates.length) {
+      photo.url = existing || "";
+      return photo;
+    }
+    if (candidates.length === 1) {
+      photo.url = candidates[0];
       return photo;
     }
     return resolveFirstExistingUrl(candidates).then(function (url) {
-      photo.url = url || candidates[0] || "";
+      photo.url = url || candidates[0] || existing || "";
       return photo;
     });
   }));

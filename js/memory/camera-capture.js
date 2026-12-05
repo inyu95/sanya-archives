@@ -57,21 +57,40 @@ export function copyCameraViewToClipboard() {
 
 export function isAuthorMode() {
   try {
-    return new URLSearchParams(window.location.search).get("author") === "1";
+    const params = new URLSearchParams(window.location.search);
+    const author = params.get("author");
+    const edit = params.get("edit");
+    return author === "1" || author === "true" || edit === "1" || edit === "true";
   } catch (err) {
     return false;
   }
 }
 
+function syncAuthorToolsShell() {
+  const shell = document.getElementById("author-tools");
+  if (!shell) return;
+  const capture = document.getElementById("camera-capture-btn");
+  const edit = document.getElementById("edit-mode-toolbar");
+  const captureOn = capture && !capture.classList.contains("hidden");
+  const editOn = edit && !edit.classList.contains("hidden");
+  shell.classList.toggle("hidden", !(captureOn || editOn));
+}
+
 export function setupCameraCapture() {
   const btn = document.getElementById("camera-capture-btn");
-  if (!isAuthorMode()) {
-    if (btn) btn.classList.add("hidden");
-    return;
+
+  function syncVisibility() {
+    // レガシー ?author=1、または編集者ログイン時に表示
+    const show = isAuthorMode() || Boolean(window.__SANYA_IS_EDITOR__);
+    if (btn) btn.classList.toggle("hidden", !show);
+    syncAuthorToolsShell();
   }
 
+  // auth モジュールから後で更新されるよう公開フック
+  window.__sanyaSyncCameraCapture = syncVisibility;
+  syncVisibility();
+
   if (btn) {
-    btn.classList.remove("hidden");
     btn.addEventListener("click", function () {
       copyCameraViewToClipboard();
     });
@@ -79,6 +98,7 @@ export function setupCameraCapture() {
 
   document.addEventListener("keydown", function (event) {
     if (!(event.ctrlKey && event.shiftKey && (event.key === "C" || event.key === "c"))) return;
+    if (!(isAuthorMode() || window.__SANYA_IS_EDITOR__)) return;
     event.preventDefault();
     copyCameraViewToClipboard();
   });

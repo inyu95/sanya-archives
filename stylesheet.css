@@ -14,6 +14,7 @@
 /* Cesium ツールバーへ移す前は body 直下で一瞬見えるため隠す */
 body > #toolbar-nav-actions,
 body > #toolbar-meta-actions,
+body > #author-tools,
 body > #camera-capture-btn {
   display: none !important;
 }
@@ -824,11 +825,26 @@ body[data-app-mode="memory"] .mode-switch-btn.active {
   z-index: 200;
   top: var(--ui-margin) !important;
   right: var(--ui-margin) !important;
+  left: auto !important;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
   gap: 8px;
   padding: 0;
   background: transparent;
+  max-width: min(46vw, 520px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cesium-viewer-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.cesium-viewer-toolbar > * {
+  flex-shrink: 0;
 }
 
 body:not([data-app-mode="life"]):not([data-app-mode="memory"]) .cesium-viewer-toolbar {
@@ -919,7 +935,435 @@ body:not([data-app-mode="life"]):not([data-app-mode="memory"]) .cesium-viewer-to
 }
 
 #camera-capture-btn.hidden {
+  display: none !important;
+}
+
+.author-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  height: 40px;
+  margin: 0;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  border: 0.5px solid var(--glass-stroke);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+
+.author-tools.hidden {
+  display: none !important;
+}
+
+.author-tools .cesium-toolbar-btn {
+  margin: 0;
+}
+
+.auth-user-label {
+  font-size: 12px;
+  color: var(--label-3, #888);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auth-user-label.hidden {
   display: none;
+}
+
+.about-author-slot {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px 24px 18px;
+  border-top: 0.5px solid var(--separator, rgba(60, 60, 67, 0.16));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.about-author-slot[hidden] {
+  display: none !important;
+}
+
+.about-author-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--label-3, rgba(60, 60, 67, 0.46));
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.about-author-link:hover {
+  color: var(--label-2, rgba(60, 60, 67, 0.72));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.about-author-signed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.about-author-signed.hidden {
+  display: none !important;
+}
+
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.auth-modal.hidden {
+  display: none;
+}
+.auth-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+.auth-modal-dialog {
+  position: relative;
+  width: min(380px, calc(100vw - 24px));
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.auth-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.auth-modal-header h2 {
+  margin: 0;
+  font-size: 17px;
+}
+#auth-modal-close {
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+  color: #666;
+}
+.auth-modal-note {
+  font-size: 12px;
+  color: #666;
+  line-height: 1.45;
+  margin: 8px 0 12px;
+}
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: #444;
+}
+.auth-form input,
+.auth-form select {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+}
+.auth-form button[type="submit"] {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.edit-mode-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.edit-mode-toolbar.hidden {
+  display: none !important;
+}
+.edit-draft-count {
+  font-size: 11px;
+  color: var(--label-2, #666);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+#edit-place-btn.active {
+  background: #c11574;
+  color: #fff;
+}
+
+.edit-place-banner {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(20, 20, 20, 0.88);
+  color: #fff;
+  font-size: 13px;
+  max-width: calc(100% - 24px);
+  pointer-events: auto;
+}
+.edit-place-banner.hidden {
+  display: none;
+}
+.edit-place-banner button {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+  font: inherit;
+}
+
+.edit-panel {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  z-index: 28;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  padding: 12px 14px 16px;
+  pointer-events: auto;
+}
+.edit-panel.hidden {
+  display: none;
+}
+.edit-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.edit-panel-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+#edit-panel-close {
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: #666;
+}
+.edit-panel-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #666;
+  line-height: 1.45;
+}
+.edit-form label,
+.edit-form .edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #444;
+}
+.edit-field-label {
+  font-size: 12px;
+  color: #444;
+}
+.edit-form input,
+.edit-form textarea,
+.edit-form select {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.edit-category-combo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.edit-role-checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  background: #fafafa;
+}
+.edit-role-check {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px !important;
+  margin: 0 !important;
+  font-size: 12px;
+  color: #333;
+  cursor: pointer;
+  user-select: none;
+}
+.edit-role-check input {
+  width: auto !important;
+  margin: 0;
+  accent-color: var(--role-color, #555);
+  flex-shrink: 0;
+}
+.edit-role-check span {
+  position: relative;
+  padding-left: 0;
+}
+.edit-role-check:has(input:checked) span {
+  font-weight: 600;
+}
+.edit-role-empty {
+  margin: 0;
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+.edit-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.edit-coords {
+  margin: -4px 0 8px;
+  font-size: 12px;
+}
+.edit-photo-field {
+  margin: 10px 0;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.edit-photo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.edit-photo-empty {
+  margin: 0;
+  font-size: 12px;
+}
+.edit-photo-item {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 8px;
+  border: 1px solid #d8d8d8;
+  border-radius: 8px;
+  background: #fafafa;
+}
+.edit-photo-thumb {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  background: #f0f0f0;
+}
+.edit-photo-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.edit-photo-caption {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 8px;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  resize: vertical;
+  min-height: 52px;
+}
+.edit-photo-remove {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #a33;
+  cursor: pointer;
+}
+.edit-photo-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #333;
+  cursor: pointer;
+}
+.edit-photo-add input[type="file"] {
+  font-size: 12px;
+}
+.edit-photo-hint,
+.edit-photo-memory-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.edit-panel-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.edit-panel-actions button {
+  font: inherit;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+}
+.edit-primary {
+  background: #1d5fd1 !important;
+  border-color: #1d5fd1 !important;
+  color: #fff !important;
+}
+.edit-danger {
+  color: #c0392b !important;
 }
 
 /* ==========================================================================
@@ -4025,7 +4469,8 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
   }
 
   .toolbar-nav-actions,
-  .toolbar-meta-actions {
+  .toolbar-meta-actions,
+  .author-tools {
     height: 36px;
     gap: 2px;
     padding: 2px;
@@ -4124,6 +4569,11 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
     bottom: calc(var(--sheet-bottom) + 8px);
     flex-direction: column;
     gap: 6px;
+  }
+
+  /* 詳細シート表示中は重なるため一時非表示 */
+  body:has(#side-panel:not(.hidden) #info-panel:not(.hidden)) .map-controls {
+    display: none !important;
   }
 
   .map-control-btn {

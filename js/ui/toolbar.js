@@ -7,9 +7,11 @@ export function mountCustomToolbarButtons() {
   if (!toolbar) return;
 
   // モード切替・3D/2D は画面上部中央のフローティング（.top-center）に残す
+  // Author ログインは about シート内（ツールバーには載せない＝重なり防止）
+  const authorTools = document.getElementById("author-tools");
   const customButtons = [
     dom.toolbarNavActions,
-    dom.cameraCaptureBtn,
+    authorTools,
     dom.toolbarMetaActions
   ].filter(Boolean);
   if (customButtons.length === 0) return;

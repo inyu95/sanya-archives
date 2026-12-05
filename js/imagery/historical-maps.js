@@ -2,7 +2,7 @@ import { state } from "../state.js";
 import { refreshPinsForMapMode } from "../pins/pins.js?v=2";
 import { invalidatePinHeightCache } from "../pins/pin-heights.js";
 import { dom } from "../config/dom.js?v=4";
-import { renderMemoryPins } from "../memory/memory-pins.js?v=2";
+import { renderMemoryPins } from "../memory/memory-pins.js?v=6";
 import { syncPlaceLabelsVisibility } from "../map/place-labels.js?v=3";
 import {
   GOOGLE_MAPS_2D_LABELS_ASSET_ID,
@@ -40,8 +40,10 @@ const GOOGLE_2D_LAYER_OPTIONS = {
 
 const google2dLayers = { satellite: null, labels: null };
 const google2dLayerPromises = { satellite: null, labels: null };
-/** 2D 航空写真上の道路名・施設情報レイヤーを出すか（チェックボックス連動・初期はオフ） */
+/** 道路名・施設情報を出すか（チェックボックス連動・初期はオフ） */
 let google2dLabelsEnabled = false;
+/** 旧 3D ドレープラベル用（現在は未使用。タイル破棄時の参照クリアのみ） */
+let google3dLabelsLayer = null;
 
 /**
  * 地理院タイルの実撮影期間（photoStart〜photoEnd）。
@@ -174,6 +176,45 @@ function hideGoogle2dLayers() {
   });
 }
 
+function shouldShowMapInfoLabels() {
+  return google2dLabelsEnabled
+    && !state.historicalMapActive
+    && Boolean(state.appMode);
+}
+
+/** 2D 航空写真用：地球上のラベル層 */
+function syncGoogle2dGlobeLabelsLayer() {
+  const viewer = state.viewer;
+  if (!viewer) return;
+
+  const showLabels = shouldShowMapInfoLabels() && state.mapGeometryMode === "2d";
+
+  if (!google2dLayers.labels) {
+    if (!showLabels) return;
+    ensureGoogle2dLayer("labels").then(function () {
+      if (!shouldShowMapInfoLabels() || state.mapGeometryMode !== "2d") return;
+      syncGoogle2dGlobeLabelsLayer();
+      if (state.viewer) state.viewer.scene.requestRender();
+    });
+    return;
+  }
+
+  google2dLayers.labels.show = showLabels;
+  if (showLabels) {
+    viewer.imageryLayers.raiseToTop(google2dLayers.labels);
+  }
+}
+
+function resetGoogle3dLabelsLayerRef() {
+  google3dLabelsLayer = null;
+}
+
+/** 地図情報は 2D のみ（3D では出さない） */
+export function syncMapInfoLabels() {
+  if (google3dLabelsLayer) google3dLabelsLayer.show = false;
+  syncGoogle2dGlobeLabelsLayer();
+}
+
 function showGoogle2dLayers() {
   const viewer = state.viewer;
   if (!viewer) return;
@@ -185,12 +226,7 @@ function showGoogle2dLayers() {
     google2dLayers.satellite.show = true;
     viewer.imageryLayers.raiseToTop(google2dLayers.satellite);
   }
-  if (google2dLayers.labels) {
-    google2dLayers.labels.show = google2dLabelsEnabled;
-    if (google2dLabelsEnabled) {
-      viewer.imageryLayers.raiseToTop(google2dLayers.labels);
-    }
-  }
+  syncMapInfoLabels();
 }
 
 function ensureGoogle2dLayers() {
@@ -297,21 +333,24 @@ function setModernView() {
   if (state.mapGeometryMode === "2d") {
     applyModernFlatGeometry(viewer);
   } else if (state.usesGoogle3DTiles && state.google3dTileset) {
-    hideGoogle2dLayers();
+    if (google2dLayers.satellite) google2dLayers.satellite.show = false;
     // Google 3D の下に標準地図を常に残し、タイル待ち／隙間で宇宙にならないようにする
     viewer.scene.globe.show = true;
     viewer.scene.globe.depthTestAgainstTerrain = false;
     showModernGeometry();
+    syncMapInfoLabels();
   } else if (state.fallbackBuildings) {
-    hideGoogle2dLayers();
+    if (google2dLayers.satellite) google2dLayers.satellite.show = false;
     viewer.scene.globe.show = true;
     viewer.scene.globe.depthTestAgainstTerrain = true;
     showModernGeometry();
+    syncMapInfoLabels();
   } else {
-    hideGoogle2dLayers();
+    if (google2dLayers.satellite) google2dLayers.satellite.show = false;
     viewer.scene.globe.show = true;
     viewer.scene.globe.depthTestAgainstTerrain = false;
     hideModernGeometry();
+    syncMapInfoLabels();
   }
 
   refreshPinsForMapMode();
@@ -385,6 +424,7 @@ function setHistoricalView(year) {
 
   hideModernGeometry();
   hideGoogle2dLayers();
+  if (google3dLabelsLayer) google3dLabelsLayer.show = false;
 
   viewer.scene.globe.show = true;
   viewer.scene.globe.depthTestAgainstTerrain = false;
@@ -462,8 +502,10 @@ export function updateMapGeometrySwitcherUI() {
 }
 
 function isMapInfoToggleVisible() {
-  const geometryVisible = !dom.mapGeometrySwitcher || !dom.mapGeometrySwitcher.classList.contains("hidden");
-  return geometryVisible && state.mapGeometryMode === "2d" && !state.historicalMapActive;
+  // 2D 航空写真のときだけ。3D・歴史地図・起動前は隠す
+  return Boolean(state.appMode)
+    && !state.historicalMapActive
+    && state.mapGeometryMode === "2d";
 }
 
 function updateMapInfoToggleUI() {
@@ -475,14 +517,23 @@ function updateMapInfoToggleUI() {
   }
 }
 
-/** 2D 航空写真上の道路名・施設情報の表示切替 */
+/** 道路名・施設情報の表示切替（2D のみ有効） */
 export function setGoogle2dLabelsEnabled(enabled) {
   google2dLabelsEnabled = Boolean(enabled);
   updateMapInfoToggleUI();
-  if (state.mapGeometryMode === "2d" && !state.historicalMapActive) {
-    showGoogle2dLayers();
+  if (state.historicalMapActive || state.mapGeometryMode !== "2d") {
+    if (google2dLayers.labels) google2dLayers.labels.show = false;
+    if (google3dLabelsLayer) google3dLabelsLayer.show = false;
     if (state.viewer) state.viewer.scene.requestRender();
+    return;
   }
+  showGoogle2dLayers();
+  if (state.viewer) state.viewer.scene.requestRender();
+}
+
+/** 3D タイル破棄時にドレープレイヤー参照をクリア */
+export function clearGoogle3dMapInfoLabels() {
+  resetGoogle3dLabelsLayerRef();
 }
 
 export function setupMapGeometrySwitcher() {
