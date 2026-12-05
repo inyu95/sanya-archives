@@ -86,6 +86,11 @@ export const POINT_CLOUD_PAN_DRAG_FACTOR = 0.005;
 export const POINT_CLOUD_ROTATE_DRAG_FACTOR = 0.004;
 
 export const CESIUM_ION_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI0YWEzZjAzZi1lYWNjLTQ1MjEtODNiNS1hODhhNzNiZDZmZWYiLCJpZCI6NDE3MTQ4LCJzdWIiOiJpbnl1MTk5NSIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJVbnRpdGxlZCIsImlhdCI6MTc4MDY2NzA4OX0.1Uh_YIa1s77JZ4JBrDFaTMt4XT9P8YyQq22-lak_M7s";
+/** Cesium ion: Google Maps 2D Satellite（2D 表示のラベルなし航空写真） */
+export const GOOGLE_MAPS_2D_SATELLITE_ASSET_ID = 3830182;
+
+/** Cesium ion: Google Maps 2D Roadmap（2D 航空写真に重ねる道路名・施設ラベルの透過レイヤー用） */
+export const GOOGLE_MAPS_2D_LABELS_ASSET_ID = 3830184;
 
 export function getAppBasePath() {
   let path = window.location.pathname;

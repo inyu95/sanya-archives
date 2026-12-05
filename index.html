@@ -60,7 +60,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Shippori+Mincho+B1:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css">
-    <link rel="stylesheet" href="stylesheet.css?v=73">
+    <link rel="stylesheet" href="stylesheet.css?v=79">
   </head>
 
   <body>
@@ -87,7 +87,7 @@
         </div>
         <div class="startup-secondary-actions">
           <button id="startup-about-btn" type="button" class="startup-about-btn">山谷アーカイブについて</button>
-          <button id="startup-timeline-btn" type="button" class="startup-about-btn">年表</button>
+          <button id="startup-timeline-btn" type="button" class="startup-about-btn">年表を見る</button>
         </div>
       </div>
       <p class="startup-bg-credit">背景：1960年代の泪橋交差点（提供：ほていや）</p>
@@ -101,8 +101,13 @@
 
     <div id="map-geometry-switcher" class="mode-switcher map-geometry-switcher hidden" role="group" aria-label="地図表示の切替">
       <button id="map-geometry-3d" type="button" class="mode-switch-btn active" aria-pressed="true" title="立体の現在地図（Google 3D）">3D</button>
-      <button id="map-geometry-2d" type="button" class="mode-switch-btn" aria-pressed="false" title="2D地図（軽量）">2D</button>
+      <button id="map-geometry-2d" type="button" class="mode-switch-btn" aria-pressed="false" title="平面の航空写真（Google）">2D</button>
     </div>
+
+    <label id="map-info-toggle" class="map-info-toggle hidden" title="道路名・施設などの地図情報を表示">
+      <input id="map-info-checkbox" type="checkbox" checked>
+      <span>地図情報</span>
+    </label>
     </div>
 
     <button id="camera-capture-btn" class="cesium-toolbar-btn cesium-toolbar-btn--text hidden" type="button" title="現在の視点をコピー（Ctrl+Shift+C）">視点コピー</button>
@@ -135,7 +140,10 @@
           </svg>
           <input type="search" id="pin-search" placeholder="キーワードで検索" autocomplete="off" spellcheck="false">
         </div>
-        <span id="search-count"></span>
+        <div class="search-meta">
+          <span id="panel-status"></span>
+          <span id="search-count"></span>
+        </div>
       </div>
 
       <div id="filter-panel" class="hidden">
@@ -323,6 +331,6 @@
       window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/";
     </script>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
-    <script type="module" src="js/main.js?v=186"></script>
+    <script type="module" src="js/main.js?v=196"></script>
   </body>
 </html>

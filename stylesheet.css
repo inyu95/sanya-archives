@@ -475,6 +475,42 @@ body[data-app-mode="memory"] .mode-switch-btn.active {
   pointer-events: none;
 }
 
+.map-info-toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 12px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  border: 0.5px solid var(--glass-stroke);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  color: var(--label-1);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.map-info-toggle.hidden {
+  display: none;
+}
+
+.map-info-toggle input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--tint-strong);
+  cursor: pointer;
+}
+
 /* ==========================================================================
    Top right: Cesium ツールバー（ホーム・一覧・概要・年表・視点コピー）
    ========================================================================== */
@@ -835,14 +871,36 @@ body:not([data-app-mode="life"]):not([data-app-mode="memory"]) .cesium-viewer-to
   box-shadow: 0 0 0 4px var(--tint-soft), var(--glass-shadow);
 }
 
-#search-count {
-  font-size: 11.5px;
-  color: var(--label-2);
-  padding: 0 14px;
+.search-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+  padding: 0 4px 0 12px;
 }
 
+.search-meta:empty,
+.search-meta:not(:has(:not(:empty))) {
+  display: none;
+}
+
+#panel-status,
+#search-count {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--label-3);
+}
+
+#panel-status:empty,
 #search-count:empty {
   display: none;
+}
+
+#search-count {
+  margin-left: auto;
+  color: var(--label-2);
 }
 
 #filter-panel {
@@ -1173,16 +1231,17 @@ body[data-app-mode="memory"] #filter-clear {
   z-index: 44;
   margin: 0;
   max-width: min(420px, calc(100vw - 32px));
-  padding: 7px 14px;
+  padding: 5px 10px;
   border-radius: var(--radius-pill);
-  background: var(--glass-bg);
-  border: 0.5px solid var(--glass-stroke);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--label-2);
+  background: rgba(0, 0, 0, 0.28);
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.72);
   pointer-events: none;
 }
 
@@ -1191,11 +1250,13 @@ body[data-app-mode="memory"] #filter-clear {
 }
 
 #status-view.error {
-  color: #b3261e;
+  background: rgba(0, 0, 0, 0.42);
+  color: #ffb4ab;
 }
 
 #status-view.ok {
-  color: var(--label-2);
+  background: rgba(0, 0, 0, 0.22);
+  color: rgba(255, 255, 255, 0.58);
 }
 
 /* 写真ギャラリー（インスペクタ内） */
@@ -3421,6 +3482,13 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
     padding: 0 8px;
   }
 
+  .map-info-toggle {
+    height: 36px;
+    padding: 0 11px 0 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+
   .cesium-viewer-toolbar {
     top: max(10px, env(safe-area-inset-top, 0px)) !important;
     left: auto !important;
@@ -3483,7 +3551,7 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
     right: var(--ui-margin);
     width: auto;
     max-height: calc(100% - 64px);
-    gap: 8px;
+    gap: 6px;
   }
 
   #pin-search {
@@ -3526,7 +3594,8 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
   #status-view {
     left: var(--ui-margin);
     bottom: calc(var(--sheet-bottom) + 8px);
-    font-size: 11px;
+    font-size: 10px;
+    padding: 4px 9px;
   }
 
   #year-filter-bar {

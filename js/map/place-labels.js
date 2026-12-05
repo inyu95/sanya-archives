@@ -125,11 +125,16 @@ export function setupPlaceLabels() {
   syncPlaceLabelsVisibility();
 }
 
+/** 独自の浮き町名ラベルは使わない（3D/2D とも非表示） */
+function isPlaceLabelsSuppressed() {
+  return true;
+}
+
 /** モード選択後に表示（起動スプラッシュ中は出さない） */
 export function syncPlaceLabelsVisibility() {
   const dataSource = ensurePlaceLabelDataSource();
   if (!dataSource) return;
-  const visible = Boolean(state.appMode);
+  const visible = Boolean(state.appMode) && !isPlaceLabelsSuppressed();
   dataSource.show = visible;
   if (visible) setPlaceLabelAlpha(1);
   if (state.viewer) state.viewer.scene.requestRender();
@@ -138,7 +143,7 @@ export function syncPlaceLabelsVisibility() {
 export function setPlaceLabelsVisible(visible) {
   const dataSource = ensurePlaceLabelDataSource();
   if (!dataSource) return;
-  dataSource.show = Boolean(visible);
+  dataSource.show = Boolean(visible) && !isPlaceLabelsSuppressed();
   if (visible) setPlaceLabelAlpha(1);
   if (state.viewer) state.viewer.scene.requestRender();
 }
@@ -149,7 +154,7 @@ export function setPlaceLabelsVisible(visible) {
  */
 export function revealPlaceLabels() {
   const dataSource = ensurePlaceLabelDataSource();
-  if (!dataSource || !state.viewer) {
+  if (!dataSource || !state.viewer || isPlaceLabelsSuppressed()) {
     return Promise.resolve();
   }
 

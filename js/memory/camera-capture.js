@@ -1,5 +1,5 @@
 import { state } from "../state.js";
-import { setStatus } from "../ui/status.js";
+import { setStatus } from "../ui/status.js?v=2";
 
 function formatNumber(value, digits) {
   const n = Number(value);

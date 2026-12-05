@@ -3,7 +3,7 @@ import { ASSETS_ICONS_BASE } from "../config/constants.js?v=2";
 import { state } from "../state.js";
 import { parseCommaList, parsePinYear } from "../utils/parse.js?v=73";
 import { renderPins, flyToPins, refreshPinsForMapMode } from "../pins/pins.js?v=2";
-import { setStatus, hideStatus } from "../ui/status.js";
+import { setStatus, hideStatus } from "../ui/status.js?v=2";
 import { hidePinInfo } from "../info-panel.js?v=2";
 import { renderArchiveList, refreshArchiveListIfOpen } from "../ui/archive-list.js?v=2";
 import { filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=2";
@@ -12,7 +12,7 @@ import {
   EARLIEST_MAPPED_DECADE,
   getCurrentMapYear,
   resolveLayerForYear
-} from "../imagery/historical-maps.js?v=136";
+} from "../imagery/historical-maps.js?v=145";
 
 /** 地図レイヤー切替の重複呼び出しを防ぐ */
 let activeHistoricalLayerId = null;

@@ -5,7 +5,7 @@ import {
 } from "../config/constants.js?v=2";
 import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
-import { setStatus, hideStatus } from "../ui/status.js";
+import { setStatus, hideStatus } from "../ui/status.js?v=2";
 import {
   isViewerUsable,
   isLargeTouchDisplay,

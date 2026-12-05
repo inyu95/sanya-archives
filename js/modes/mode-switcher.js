@@ -4,7 +4,7 @@ import {
 } from "../config/constants.js?v=2";
 import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
-import { setStatus } from "../ui/status.js";
+import { setStatus } from "../ui/status.js?v=2";
 import { hidePinInfo, closePhotoLightboxIfOpen, resetCameraZoomState } from "../info-panel.js?v=2";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
 import { flyToSanyaDistrict, renderPins } from "../pins/pins.js?v=2";
@@ -14,17 +14,18 @@ import {
   setMemoryPinsVisible,
   filterMemoryPhotosByQuery
 } from "../memory/memory-pins.js?v=2";
-import { applyFilters, renderYearFilterBar } from "../filters/filters.js?v=100";
+import { applyFilters, renderYearFilterBar } from "../filters/filters.js?v=105";
 import {
   applyHistoricalMapLayer,
   getCurrentMapYear,
-  syncMapDisplayMode
-} from "../imagery/historical-maps.js?v=136";
+  syncMapDisplayMode,
+  updateMapGeometrySwitcherUI
+} from "../imagery/historical-maps.js?v=145";
 import { syncToolbarMetaActionsVisibility } from "../ui/toolbar.js?v=2";
 import {
   syncPlaceLabelsVisibility,
   revealPlaceLabels
-} from "../map/place-labels.js";
+} from "../map/place-labels.js?v=3";
 
 function setElementHidden(el, hidden) {
   if (!el) return;
@@ -209,11 +210,15 @@ function enterMemoryMode(opts) {
   updateModeSwitcherUI();
   updateLifeChrome(false);
 
+  // 記憶編は常に現代の 3D。過去年代や 2D から切り替えた場合もここで戻す
   state.mapGeometryMode = "3d";
-  applyHistoricalMapLayer(getCurrentMapYear());
+  state.selectedYear = getCurrentMapYear();
+  if (dom.yearFilterSlider) {
+    dom.yearFilterSlider.value = String(state.selectedYear);
+  }
+  applyHistoricalMapLayer(state.selectedYear);
 
   syncMemoryTownAppearance();
-  syncMapDisplayMode();
 
   if (state.viewer) {
     state.viewer.entities.removeAll();
@@ -264,7 +269,9 @@ export function setAppMode(mode, opts) {
 
   document.body.dataset.appMode = state.appMode || "";
   setElementHidden(dom.modeSwitcher, false);
-  setElementHidden(dom.mapGeometrySwitcher, false);
+  // 記憶編は 3D のみのため、3D/2D 切替は生活史編だけ出す
+  setElementHidden(dom.mapGeometrySwitcher, state.appMode !== "life");
+  updateMapGeometrySwitcherUI();
   syncToolbarMetaActionsVisibility();
   // 生活史の初回演出中は revealPlaceLabels が担当（ここで alpha=1 に戻さない）
   if (state.appMode === "memory" || state.placeLabelsIntroDone) {

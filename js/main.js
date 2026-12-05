@@ -1,15 +1,15 @@
 import {
   CESIUM_ION_TOKEN,
   HISTORICAL_MAP_FALLBACK_BOUNDS
-} from "./config/constants.js?v=2";
+} from "./config/constants.js?v=5";
 import { state } from "./state.js";
-import { setStatus } from "./ui/status.js";
-import { tryLoadSheet } from "./data/sheets.js?v=2";
+import { setStatus } from "./ui/status.js?v=2";
+import { tryLoadSheet } from "./data/sheets.js?v=7";
 import {
   setupSearchBox,
   setupFilterPanel,
   setupYearFilterBar
-} from "./filters/filters.js?v=100";
+} from "./filters/filters.js?v=105";
 import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=2";
 import { setupHomeButton } from "./ui/home.js?v=2";
 import { setupArchiveList } from "./ui/archive-list.js?v=2";
@@ -17,7 +17,7 @@ import { setupAboutSheet } from "./ui/about.js?v=2";
 import { setupTimeline } from "./ui/timeline.js?v=2";
 import { setupPointCloudModal, clearPointCloudModal } from "./pointcloud/viewer.js";
 import { mountCustomToolbarButtons, syncToolbarMetaActionsVisibility } from "./ui/toolbar.js?v=2";
-import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=136";
+import { initHistoricalMaps, syncMapDisplayMode, setupMapGeometrySwitcher } from "./imagery/historical-maps.js?v=145";
 import { refreshPinsForMapMode, flyToSanyaDistrict } from "./pins/pins.js?v=2";
 import { invalidatePinHeightCache } from "./pins/pin-heights.js";
 import {
@@ -25,7 +25,7 @@ import {
   syncModeAfterDataLoad,
   syncMemoryTownAppearance,
   setStartupMapTilesReady
-} from "./modes/mode-switcher.js?v=2";
+} from "./modes/mode-switcher.js?v=8";
 import {
   handleMemoryEntityClick,
   isMemoryEntity,
@@ -39,7 +39,7 @@ import {
   updatePinStackHover,
   updatePhotoHoverLabel
 } from "./pins/pin-stack-hover.js";
-import { setupPlaceLabels } from "./map/place-labels.js";
+import { setupPlaceLabels } from "./map/place-labels.js?v=3";
 
 const GOOGLE_3D_TILES_TIMEOUT_MS = 45000;
 /** 山谷視点でタイル実体が出るまで地球を残す上限 */

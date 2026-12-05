@@ -13,16 +13,16 @@ import {
 } from "../config/constants.js?v=2";
 import { isYouTubeUrl } from "../utils/youtube.js";
 import { parseCommaList, parsePointCloudAssetIds } from "../utils/parse.js";
-import { loadPinData } from "../filters/filters.js?v=100";
+import { loadPinData } from "../filters/filters.js?v=105";
 import { loadMemoryData } from "../memory/memory-data.js";
 import {
   refreshMemoryModeIfActive,
   setStartupPinDataReady
-} from "../modes/mode-switcher.js?v=2";
+} from "../modes/mode-switcher.js?v=8";
 import { preloadPinArt } from "../pins/pins.js?v=2";
 import { parseGvizRows } from "../utils/gviz.js";
 import { state } from "../state.js";
-import { setStatus } from "../ui/status.js";
+import { setStatus } from "../ui/status.js?v=2";
 
 function cellValue(cell) {
   if (!cell) return "";
