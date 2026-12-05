@@ -5,7 +5,7 @@ import { setStatus } from "./status.js?v=2";
 /** 現在地へ飛ぶときのカメラ高さ（m） */
 const LOCATION_VIEW_HEIGHT = 900;
 /** 現在地マーカーの直径（px） */
-const LOCATION_DOT_SIZE = 18;
+const LOCATION_DOT_SIZE = 26;
 
 let locationDataSource = null;
 let locationEntity = null;

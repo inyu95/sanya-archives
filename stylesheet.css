@@ -3780,8 +3780,8 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
   position: fixed;
   z-index: 60;
   min-width: 150px;
-  max-width: 240px;
-  padding: 10px 12px;
+  max-width: 220px;
+  padding: 8px;
   box-sizing: border-box;
   border-radius: var(--radius-md);
   background: var(--glass-bg);
@@ -3796,8 +3796,24 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
   display: none;
 }
 
+.pin-stack-popover-thumb {
+  width: 100%;
+  margin: 0 0 8px;
+  overflow: hidden;
+  border-radius: calc(var(--radius-md) - 4px);
+  background: var(--fill-1);
+  aspect-ratio: 4 / 3;
+}
+
+.pin-stack-popover-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .pin-stack-popover-title {
-  margin: 0 0 6px;
+  margin: 0 4px 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--label-1);
@@ -3807,7 +3823,7 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
 }
 
 .pin-stack-popover-meta {
-  margin-top: -2px;
+  margin: -2px 4px 0;
   font-size: 11.5px;
   font-weight: 400;
   color: var(--label-2);
@@ -3820,7 +3836,7 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 0;
+  padding: 3px 4px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--label-1);

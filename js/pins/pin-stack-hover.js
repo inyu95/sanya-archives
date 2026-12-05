@@ -12,6 +12,7 @@ const FRONT_PIN_EYE_OFFSET = -50;
 let popoverEl = null;
 let shownEntity = null;
 let frontPin = null;
+let lastScreenPosition = null;
 
 /** 前面表示の ON/OFF（選択中のピンは pin-highlight 側の表示を優先する） */
 function setPinFront(entity, front) {
@@ -59,16 +60,84 @@ function isPlaceLabel(entity) {
 
 export function hidePinStackPopover() {
   shownEntity = null;
+  lastScreenPosition = null;
   const el = getPopover();
   if (!el) return;
   el.classList.add("hidden");
   el.setAttribute("aria-hidden", "true");
 }
 
+function placePopover(el, screenPosition) {
+  const canvasRect = state.viewer.canvas.getBoundingClientRect();
+  const x = canvasRect.left + screenPosition.x;
+  const y = canvasRect.top + screenPosition.y;
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+
+  let left = x + POPOVER_GAP;
+  let top = y + POPOVER_GAP;
+  if (left + width > window.innerWidth - 8) left = x - width - POPOVER_GAP;
+  if (top + height > window.innerHeight - 8) top = y - height - POPOVER_GAP;
+
+  el.style.left = Math.max(8, left) + "px";
+  el.style.top = Math.max(8, top) + "px";
+}
+
+function readProp(entity, key) {
+  const prop = entity.properties && entity.properties[key];
+  if (!prop) return undefined;
+  return prop.getValue(Cesium.JulianDate.now());
+}
+
+function readStringProp(entity, key) {
+  const value = readProp(entity, key);
+  return value ? String(value) : "";
+}
+
+/** 生活史ピンの代表写真、または記憶編の写真 URL */
+function readPreviewImageUrl(entity) {
+  if (!entity || !entity.properties) return "";
+  if (readProp(entity, "memoryPhoto")) {
+    return readStringProp(entity, "url");
+  }
+  const image = readStringProp(entity, "image");
+  if (image) return image;
+  const images = readProp(entity, "images");
+  if (!Array.isArray(images) || images.length === 0) return "";
+  const first = images[0];
+  if (!first) return "";
+  if (typeof first === "string") return first;
+  return first.url ? String(first.url) : "";
+}
+
+function appendPreviewImage(el, entity) {
+  const url = readPreviewImageUrl(entity);
+  if (!url) return;
+  const wrap = document.createElement("div");
+  wrap.className = "pin-stack-popover-thumb";
+  const img = document.createElement("img");
+  img.src = url;
+  img.alt = "";
+  img.decoding = "async";
+  function relocate() {
+    if (shownEntity !== entity || !lastScreenPosition) return;
+    placePopover(el, lastScreenPosition);
+  }
+  img.addEventListener("load", relocate);
+  img.addEventListener("error", function () {
+    wrap.remove();
+    relocate();
+  });
+  wrap.appendChild(img);
+  el.appendChild(wrap);
+}
+
 function renderPopover(entity, roles) {
   const el = getPopover();
   if (!el) return;
   el.textContent = "";
+
+  appendPreviewImage(el, entity);
 
   const title = document.createElement("div");
   title.className = "pin-stack-popover-title";
@@ -93,34 +162,13 @@ function renderPopover(entity, roles) {
   }
 }
 
-function placePopover(el, screenPosition) {
-  const canvasRect = state.viewer.canvas.getBoundingClientRect();
-  const x = canvasRect.left + screenPosition.x;
-  const y = canvasRect.top + screenPosition.y;
-  const width = el.offsetWidth;
-  const height = el.offsetHeight;
-
-  let left = x + POPOVER_GAP;
-  let top = y + POPOVER_GAP;
-  if (left + width > window.innerWidth - 8) left = x - width - POPOVER_GAP;
-  if (top + height > window.innerHeight - 8) top = y - height - POPOVER_GAP;
-
-  el.style.left = Math.max(8, left) + "px";
-  el.style.top = Math.max(8, top) + "px";
-}
-
-function readStringProp(entity, key) {
-  const prop = entity.properties && entity.properties[key];
-  if (!prop) return "";
-  const value = prop.getValue(Cesium.JulianDate.now());
-  return value ? String(value) : "";
-}
-
 /** 写真ピン用：写真名と年・提供元を表示する */
 function renderPhotoPopover(entity) {
   const el = getPopover();
   if (!el) return;
   el.textContent = "";
+
+  appendPreviewImage(el, entity);
 
   const title = document.createElement("div");
   title.className = "pin-stack-popover-title";
@@ -147,6 +195,7 @@ export function updatePhotoHoverLabel(entity, screenPosition) {
   const el = getPopover();
   if (!el) return;
 
+  lastScreenPosition = screenPosition;
   if (entity !== shownEntity) {
     renderPhotoPopover(entity);
     shownEntity = entity;
@@ -165,6 +214,7 @@ export function updatePinStackHover(screenPosition) {
   const el = getPopover();
   if (!el) return;
 
+  lastScreenPosition = screenPosition;
   const picked = state.viewer.scene.pick(screenPosition);
   const entity = picked && picked.id && picked.id.properties ? picked.id : null;
   if (!entity || isPlaceLabel(entity)) {
