@@ -940,22 +940,17 @@ body:not([data-app-mode="life"]):not([data-app-mode="memory"]) .cesium-viewer-to
   pointer-events: auto;
 }
 
-/* 画面右下に固定（3D/2D の下にぶら下げると地図ピンと重なるため） */
+/* 年代バーと同じ底辺・画面右端（詳細パネル表示時も左へずらさない） */
 .map-controls {
   position: fixed;
   right: var(--ui-margin);
-  bottom: calc(var(--sheet-bottom) + 8px);
+  bottom: var(--ui-margin);
   z-index: 45;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: center;
   gap: 8px;
   pointer-events: auto;
-}
-
-/* 詳細パネル表示中はパネル左へずらす */
-body:has(#side-panel:not(.hidden) #info-panel:not(.hidden)) .map-controls {
-  right: calc(var(--ui-margin) + var(--right-w) + 8px);
 }
 
 .map-controls.hidden {
@@ -1610,6 +1605,41 @@ body[data-app-mode="memory"] #filter-clear {
   min-width: 80px;
   color: var(--label-2);
   font-size: 12.5px;
+}
+
+#role-view {
+  min-width: 0;
+}
+
+.info-role-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.info-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
+  border: 0.5px solid color-mix(in srgb, var(--tag-color) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tag-color) 18%, transparent);
+  color: var(--label-1);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.info-role-tag-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.info-role-tag-label {
+  white-space: nowrap;
 }
 
 /* ステータス（読み込み・エラー）：左下のピル */
@@ -4088,15 +4118,12 @@ body:has(#photo-modal:not(.hidden)) #left-panel {
     gap: 6px;
   }
 
+  /* モバイルは年代バーが全幅なので、その上・右端に置く */
   .map-controls {
     right: var(--ui-margin);
     bottom: calc(var(--sheet-bottom) + 8px);
+    flex-direction: column;
     gap: 6px;
-  }
-
-  /* モバイルは下シートなので、詳細パネル表示中も右端のまま */
-  body:has(#side-panel:not(.hidden) #info-panel:not(.hidden)) .map-controls {
-    right: var(--ui-margin);
   }
 
   .map-control-btn {

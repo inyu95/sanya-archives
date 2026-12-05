@@ -5,7 +5,7 @@ import {
 import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
 import { setStatus } from "../ui/status.js?v=2";
-import { hidePinInfo, closePhotoLightboxIfOpen, resetCameraZoomState } from "../info-panel.js?v=2";
+import { hidePinInfo, closePhotoLightboxIfOpen, resetCameraZoomState } from "../info-panel.js?v=3";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
 import { flyToSanyaDistrict, renderPins } from "../pins/pins.js?v=3";
 import {

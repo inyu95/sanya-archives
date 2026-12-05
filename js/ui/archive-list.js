@@ -2,7 +2,7 @@ import { dom } from "../config/dom.js?v=2";
 import { state } from "../state.js";
 import { renderSpotLinks, renderSpotYouTubePreviews } from "./spot-links.js";
 import { findPinEntity, flyToPin } from "../pins/pins.js?v=2";
-import { showPinInfo, resetCameraZoomState, openVideoLightbox } from "../info-panel.js?v=2";
+import { showPinInfo, resetCameraZoomState, openVideoLightbox } from "../info-panel.js?v=3";
 import { clearPointCloudModal } from "../pointcloud/viewer.js";
 import { openMemoryPhoto } from "../memory/memory-pins.js?v=2";
 

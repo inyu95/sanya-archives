@@ -10,7 +10,7 @@ import {
   setupFilterPanel,
   setupYearFilterBar
 } from "./filters/filters.js?v=105";
-import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=2";
+import { setupInfoPanel, showPinInfo, hidePinInfo, resetCameraZoomState, closePhotoLightboxIfOpen } from "./info-panel.js?v=3";
 import { setupHomeButton } from "./ui/home.js?v=2";
 import { setupArchiveList } from "./ui/archive-list.js?v=2";
 import { setupAboutSheet } from "./ui/about.js?v=2";

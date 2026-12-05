@@ -1,4 +1,5 @@
 import { dom } from "./config/dom.js?v=2";
+import { ASSETS_ICONS_BASE } from "./config/constants.js?v=2";
 import { state } from "./state.js";
 import { flyToPin } from "./pins/pins.js?v=2";
 import { setPinHighlight, clearPinHighlight } from "./pins/pin-highlight.js";
@@ -41,6 +42,48 @@ function setInfoField(element, value) {
   if (!element) return;
   const text = String(value || "").trim();
   element.textContent = text || "—";
+}
+
+function setRoleInfoField(element, roles) {
+  if (!element) return;
+  element.textContent = "";
+  const list = Array.isArray(roles)
+    ? roles.map(function (role) { return String(role || "").trim(); }).filter(Boolean)
+    : [];
+
+  if (list.length === 0) {
+    element.textContent = "—";
+    return;
+  }
+
+  const wrap = document.createElement("span");
+  wrap.className = "info-role-tags";
+
+  list.forEach(function (role) {
+    const color = state.roleColors[role] || "#9a9a9a";
+    const tag = document.createElement("span");
+    tag.className = "info-role-tag";
+    tag.style.setProperty("--tag-color", color);
+
+    const icon = document.createElement("img");
+    icon.className = "info-role-tag-icon";
+    icon.src = ASSETS_ICONS_BASE + encodeURIComponent(role) + ".png";
+    icon.alt = "";
+    icon.setAttribute("aria-hidden", "true");
+    icon.addEventListener("error", function () {
+      icon.remove();
+    });
+    tag.appendChild(icon);
+
+    const label = document.createElement("span");
+    label.className = "info-role-tag-label";
+    label.textContent = role;
+    tag.appendChild(label);
+
+    wrap.appendChild(tag);
+  });
+
+  element.appendChild(wrap);
 }
 
 function spotName() {
@@ -485,7 +528,7 @@ export function showPinInfo(entity) {
   showGallery(imageList);
   setInfoField(dom.textView, props.text.getValue());
   setInfoField(dom.categoryView, props.category.getValue());
-  setInfoField(dom.roleView, roles.join(", "));
+  setRoleInfoField(dom.roleView, roles);
   setInfoField(
     dom.yearView,
     formatActiveYears(
