@@ -1,7 +1,7 @@
 import { dom } from "../config/dom.js?v=7";
 import { ASSETS_ICONS_BASE } from "../config/constants.js?v=2";
 import { state } from "../state.js";
-import { parseCommaList, parsePinYear } from "../utils/parse.js?v=73";
+import { parseCommaList, parsePinYear } from "../utils/parse.js?v=74";
 import { renderPins, flyToPins, refreshPinsForMapMode } from "../pins/pins.js?v=2";
 import { setStatus, hideStatus } from "../ui/status.js?v=2";
 import { hidePinInfo } from "../info-panel.js?v=5";

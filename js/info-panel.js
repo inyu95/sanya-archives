@@ -1,11 +1,11 @@
 import { dom } from "./config/dom.js?v=9";
-import { parseCommaList } from "./utils/parse.js?v=73";
+import { parseCommaList } from "./utils/parse.js?v=74";
 import { ASSETS_ICONS_BASE } from "./config/constants.js?v=2";
 import { state } from "./state.js";
 import { flyToPin } from "./pins/pins.js?v=2";
 import { setPinHighlight, clearPinHighlight } from "./pins/pin-highlight.js";
 import { clearPointCloud, clearPointCloudPreview, loadPointCloudPreview } from "./pointcloud/viewer.js";
-import { renderSpotLinks, renderSpotYouTubePreviews } from "./ui/spot-links.js";
+import { renderSpotLinks, renderSpotYouTubePreviews } from "./ui/spot-links.js?v=2";
 import {
   filterGalleryPhotos,
   getPhotoDisplayUrl,

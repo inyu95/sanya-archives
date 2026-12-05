@@ -49,7 +49,7 @@ import {
   handleEditMapClick,
   handleEditEntitySelect,
   isPlacePinArmed
-} from "./edit/edit-mode.js?v=4";
+} from "./edit/edit-mode.js?v=6";
 import {
   hidePinStackPopover,
   resetPinStackHover,

@@ -1,4 +1,4 @@
-import { parseUrlLinks } from "../utils/parse.js";
+import { parseUrlLinks } from "../utils/parse.js?v=74";
 import { getYouTubeThumbnailUrl } from "../utils/youtube.js";
 
 function createYouTubePreviewButton(item, options) {

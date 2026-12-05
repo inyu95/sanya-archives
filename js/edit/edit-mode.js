@@ -1,7 +1,7 @@
 import { MEMORY_DEFAULT_HEIGHT, MEMORY_DEFAULT_HEADING, MEMORY_DEFAULT_PITCH } from "../config/constants.js?v=2";
 import { state } from "../state.js";
 import { setStatus } from "../ui/status.js?v=2";
-import { applyFilters } from "../filters/filters.js?v=105";
+import { applyFilters } from "../filters/filters.js?v=107";
 import { renderMemoryPins, filterMemoryPhotosByQuery } from "../memory/memory-pins.js?v=6";
 import { hidePinInfo, closePhotoLightboxIfOpen } from "../info-panel.js?v=5";
 import { getCameraViewSpreadsheetRow } from "../memory/camera-capture.js?v=2";
@@ -24,12 +24,14 @@ let placePinArmed = false;
  *   mode: "life"|"memory",
  *   pin: object,
  *   photoItems: Array<{id:string,url:string,title:string,blob?:Blob|null,fileName?:string}>,
+ *   urlItems: Array<{id:string,url:string,label:string}>,
  *   clearMemoryPhoto?: boolean
  * } | null}
  */
 let activeEdit = null;
 let objectUrls = new Set();
 let photoItemSeq = 0;
+let urlItemSeq = 0;
 
 function $(id) {
   return document.getElementById(id);
@@ -53,6 +55,140 @@ function objectUrl(blob) {
 function nextPhotoItemId() {
   photoItemSeq += 1;
   return "photo-" + Date.now() + "-" + photoItemSeq;
+}
+
+function nextUrlItemId() {
+  urlItemSeq += 1;
+  return "url-" + Date.now() + "-" + urlItemSeq;
+}
+
+function splitStoredUrlEntries(value) {
+  const text = String(value || "").trim();
+  if (!text) return [];
+  if (/\r?\n/.test(text)) {
+    return text.split(/\r?\n/).map(function (item) { return item.trim(); }).filter(Boolean);
+  }
+  if (text.indexOf(",") !== -1 && text.indexOf("http") !== -1) {
+    return text.split(",").map(function (item) { return item.trim(); }).filter(Boolean);
+  }
+  return [text];
+}
+
+function cloneUrlItemsFromPin(pin) {
+  const urls = splitStoredUrlEntries(pin && pin.url);
+  const labels = splitStoredUrlEntries(pin && pin.urlLabel);
+  if (!urls.length) return [];
+  return urls.map(function (url, index) {
+    return {
+      id: nextUrlItemId(),
+      url: url,
+      label: labels[index] || ""
+    };
+  });
+}
+
+function syncUrlItemsFromDom() {
+  if (!activeEdit) return;
+  const host = $("edit-url-list");
+  if (!host) return;
+  host.querySelectorAll(".edit-url-item").forEach(function (row) {
+    const id = row.getAttribute("data-url-id");
+    const item = activeEdit.urlItems.find(function (entry) { return entry.id === id; });
+    if (!item) return;
+    const urlInput = row.querySelector(".edit-url-href");
+    const labelInput = row.querySelector(".edit-url-label");
+    if (urlInput) item.url = String(urlInput.value || "").trim();
+    if (labelInput) item.label = String(labelInput.value || "").trim();
+  });
+}
+
+function renderUrlList() {
+  const host = $("edit-url-list");
+  if (!host || !activeEdit) return;
+
+  host.innerHTML = "";
+  if (!activeEdit.urlItems.length) {
+    const empty = document.createElement("p");
+    empty.className = "edit-url-empty muted";
+    empty.textContent = "URLはまだありません";
+    host.appendChild(empty);
+    return;
+  }
+
+  activeEdit.urlItems.forEach(function (item, index) {
+    const row = document.createElement("div");
+    row.className = "edit-url-item";
+    row.setAttribute("data-url-id", item.id);
+
+    const urlInput = document.createElement("input");
+    urlInput.className = "edit-url-href";
+    urlInput.type = "url";
+    urlInput.placeholder = "https://";
+    urlInput.value = item.url || "";
+    urlInput.setAttribute("aria-label", "URL " + (index + 1));
+    urlInput.addEventListener("input", function () {
+      item.url = String(urlInput.value || "").trim();
+    });
+
+    const labelInput = document.createElement("input");
+    labelInput.className = "edit-url-label";
+    labelInput.type = "text";
+    labelInput.placeholder = "表示名（任意）";
+    labelInput.value = item.label || "";
+    labelInput.setAttribute("aria-label", "URL表示名 " + (index + 1));
+    labelInput.addEventListener("input", function () {
+      item.label = String(labelInput.value || "").trim();
+    });
+
+    const actions = document.createElement("div");
+    actions.className = "edit-url-item-actions";
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "edit-url-remove";
+    removeBtn.textContent = "削除";
+    removeBtn.addEventListener("click", function () {
+      syncUrlItemsFromDom();
+      activeEdit.urlItems = activeEdit.urlItems.filter(function (entry) {
+        return entry.id !== item.id;
+      });
+      renderUrlList();
+    });
+    actions.appendChild(removeBtn);
+
+    row.appendChild(urlInput);
+    row.appendChild(labelInput);
+    row.appendChild(actions);
+    host.appendChild(row);
+  });
+}
+
+function addUrlItem() {
+  if (!activeEdit) return;
+  syncUrlItemsFromDom();
+  activeEdit.urlItems.push({
+    id: nextUrlItemId(),
+    url: "",
+    label: ""
+  });
+  renderUrlList();
+  const host = $("edit-url-list");
+  const last = host && host.querySelector(".edit-url-item:last-child .edit-url-href");
+  if (last) last.focus();
+}
+
+function serializeUrlItems(items) {
+  const cleaned = (items || [])
+    .map(function (item) {
+      return {
+        url: String(item.url || "").trim(),
+        label: String(item.label || "").trim()
+      };
+    })
+    .filter(function (item) { return Boolean(item.url); });
+  return {
+    url: cleaned.map(function (item) { return item.url; }).join("\n"),
+    urlLabel: cleaned.map(function (item) { return item.label; }).join("\n")
+  };
 }
 
 function clonePhotoItemsFromPin(pin, mode) {
@@ -408,6 +544,7 @@ function openPinEditor(mode, pin) {
     mode: mode,
     pin: Object.assign({}, pin),
     photoItems: clonePhotoItemsFromPin(pin, mode),
+    urlItems: mode === "life" ? cloneUrlItemsFromPin(pin) : [],
     clearMemoryPhoto: false
   };
   syncFormModeVisibility(mode);
@@ -429,13 +566,12 @@ function openPinEditor(mode, pin) {
     $("edit-life-category").value = pin.category || "";
     $("edit-life-opening").value = pin.openingYear || "";
     $("edit-life-closing").value = pin.closingYear || "";
-    $("edit-life-url").value = pin.url || "";
-    $("edit-life-url-label").value = pin.urlLabel || "";
     $("edit-life-coords").textContent =
       "緯度 " + Number(pin.lat).toFixed(6) + " / 経度 " + Number(pin.lon).toFixed(6);
   }
 
   renderPhotoList();
+  renderUrlList();
   showEditPanel(true);
 }
 
@@ -455,8 +591,10 @@ function readFormIntoActivePin() {
     pin.category = $("edit-life-category").value.trim();
     pin.openingYear = $("edit-life-opening").value.trim();
     pin.closingYear = $("edit-life-closing").value.trim();
-    pin.url = $("edit-life-url").value.trim();
-    pin.urlLabel = $("edit-life-url-label").value.trim();
+    syncUrlItemsFromDom();
+    const urlFields = serializeUrlItems(activeEdit.urlItems);
+    pin.url = urlFields.url;
+    pin.urlLabel = urlFields.urlLabel;
     pin.role = readSelectedRoles();
   }
   activeEdit.pin = pin;
@@ -535,31 +673,36 @@ async function saveActivePin() {
 
 async function deleteActivePin() {
   if (!activeEdit) return;
+  if (!confirm("削除しますか？")) return;
+
   const pin = activeEdit.pin;
   const id = pin.dbId || pin.id;
-  if (!id) {
-    setStatus("まだ保存されていないピンです。パネルを閉じるか内容を消してください。", "error");
-    return;
-  }
-  if (!confirm("このピンを削除しますか？この操作は取り消せません。")) return;
+  // 未保存の新規ピンはローカル破棄のみ
+  const isPersisted = Boolean(id) && (
+    activeEdit.mode === "memory"
+      ? state.allMemoryPhotos.some(function (p) { return (p.dbId || p.id) === id; })
+      : state.allPins.some(function (p) { return (p.dbId || p.id) === id; })
+  );
 
-  if (activeEdit.mode === "memory") {
-    await deleteMemoryPin(id);
-    state.allMemoryPhotos = state.allMemoryPhotos.filter(function (p) {
-      return (p.dbId || p.id) !== id;
-    });
-    state.filteredMemoryPhotos = state.allMemoryPhotos.slice();
-  } else {
-    await deleteLifePin(id);
-    state.allPins = state.allPins.filter(function (p) {
-      return (p.dbId || p.id) !== id;
-    });
+  if (isPersisted) {
+    if (activeEdit.mode === "memory") {
+      await deleteMemoryPin(id);
+      state.allMemoryPhotos = state.allMemoryPhotos.filter(function (p) {
+        return (p.dbId || p.id) !== id;
+      });
+      state.filteredMemoryPhotos = state.allMemoryPhotos.slice();
+    } else {
+      await deleteLifePin(id);
+      state.allPins = state.allPins.filter(function (p) {
+        return (p.dbId || p.id) !== id;
+      });
+    }
   }
 
   activeEdit = null;
   showEditPanel(false);
   refreshMapForCurrentMode();
-  setStatus("削除しました", "ok");
+  setStatus(isPersisted ? "削除しました" : "ピンを取り消しました", "ok");
 }
 
 export async function handleEditMapClick(screenPosition) {
@@ -642,6 +785,16 @@ export async function handleEditEntitySelect(entity) {
   return false;
 }
 
+function syncAuthorToolsShell() {
+  const shell = $("author-tools");
+  if (!shell) return;
+  const capture = $("camera-capture-btn");
+  const edit = $("edit-mode-toolbar");
+  const captureOn = capture && !capture.classList.contains("hidden");
+  const editOn = edit && !edit.classList.contains("hidden");
+  shell.classList.toggle("hidden", !(captureOn || editOn));
+}
+
 function syncAuthorChrome() {
   const enabled = isEditUiEnabled();
   const toolbar = $("edit-mode-toolbar");
@@ -657,9 +810,11 @@ function syncAuthorChrome() {
       ? (state.dataSource === "supabase" ? "DB編集可" : "編集中")
       : "";
   }
+  // auth 側の同期より後に編集バーを出すため、ここで親シェルも必ず合わせる
   if (typeof window.__sanyaSyncCameraCapture === "function") {
     window.__sanyaSyncCameraCapture();
   }
+  syncAuthorToolsShell();
 }
 
 export function setupEditMode() {
@@ -729,6 +884,14 @@ export function setupEditMode() {
       deleteActivePin().catch(function (err) {
         setStatus(err.message || String(err), "error");
       });
+    });
+  }
+
+  const urlAddBtn = $("edit-url-add");
+  if (urlAddBtn) {
+    urlAddBtn.addEventListener("click", function () {
+      if (!activeEdit || activeEdit.mode !== "life") return;
+      addUrlItem();
     });
   }
 

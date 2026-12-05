@@ -84,9 +84,22 @@ export function parseUrlLinks(urlValue, labelValue) {
   return parseMediaLinks(urlValue, labelValue);
 }
 
+function splitUrlEntries(value) {
+  const text = String(value || "").trim();
+  if (!text) return [];
+  // 改行優先。1行にカンマ区切りだけある旧データも拾う
+  if (/\r?\n/.test(text)) {
+    return parseLineList(text);
+  }
+  if (text.indexOf(",") !== -1 && text.indexOf("http") !== -1) {
+    return text.split(",").map(function (item) { return item.trim(); }).filter(Boolean);
+  }
+  return [text];
+}
+
 export function parseMediaLinks(urlValue, labelValue) {
-  const urls = parseLineList(urlValue).map(normalizeUrl).filter(Boolean);
-  const labels = parseLineList(labelValue);
+  const urls = splitUrlEntries(urlValue).map(normalizeUrl).filter(Boolean);
+  const labels = splitUrlEntries(labelValue);
   const defaultLabel = "リンク";
   return urls.map(function (href, index) {
     const videoId = parseYouTubeVideoId(href);

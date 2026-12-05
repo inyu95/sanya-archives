@@ -60,7 +60,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Shippori+Mincho+B1:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css">
-    <link rel="stylesheet" href="stylesheet.css?v=113">
+    <link rel="stylesheet" href="stylesheet.css?v=114">
   </head>
 
   <body>
@@ -198,8 +198,12 @@
           <label>開業年 <input id="edit-life-opening" type="text"></label>
           <label>閉業年 <input id="edit-life-closing" type="text"></label>
         </div>
-        <label>URL <input id="edit-life-url" type="url" placeholder="https://"></label>
-        <label>URL表示名 <input id="edit-life-url-label" type="text"></label>
+        <div class="edit-url-field">
+          <span class="edit-field-label">URL</span>
+          <div id="edit-url-list" class="edit-url-list"></div>
+          <button id="edit-url-add" type="button" class="edit-url-add">URLを追加</button>
+          <p class="edit-url-hint muted">ホームページやYouTubeなど、複数登録できます。各URLに表示名を付けられます。</p>
+        </div>
       </div>
 
       <div id="edit-form-memory" class="edit-form hidden">
@@ -529,6 +533,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
     <script src="js/config/supabase-config.local.js" onerror="console.info('[sanya] supabase-config.local.js なし（シート読込フォールバック）')"></script>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
-    <script type="module" src="js/main.js?v=240"></script>
+    <script type="module" src="js/main.js?v=242"></script>
   </body>
 </html>
